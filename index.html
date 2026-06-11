@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IST Team – Daily Agents Report Tool</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F5F7FA;--surface:#FFFFFF;--surface2:#F0F4F8;--surface3:#E8EDF3;
+  --border:#D1D9E0;--text:#1A2332;--muted:#6B7C93;
+  --accent:#0A7ABF;--amber:#D97706;--green:#059669;--red:#DC2626;--purple:#7C3AED;
+  --r:6px;
+}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:16px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* HEADER */
+header{background:var(--surface);border-bottom:1px solid var(--border);
+  padding:14px 26px;display:flex;align-items:center;gap:14px;
+  position:sticky;top:0;z-index:100;box-shadow:0 1px 5px rgba(0,0,0,.08)}
+.logo{width:36px;height:36px;background:linear-gradient(135deg,#0A7ABF,#7C3AED);border-radius:7px;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;flex-shrink:0}
+.header-title h1{font-size:16px;font-weight:700}
+.header-title p{font-size:12px;color:var(--muted)}
+.version-badge{margin-left:auto;background:var(--surface2);border:1px solid var(--border);
+  border-radius:20px;padding:4px 12px;font-size:11px;color:var(--muted);font-family:'Fira Mono',monospace}
+
+/* LAYOUT */
+main{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 66px)}
+
+/* SIDEBAR */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);
+  padding:20px 17px;display:flex;flex-direction:column;gap:17px;overflow-y:auto}
+.slabel{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.3px;color:var(--muted);margin-bottom:7px}
+.card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+input[type=date]{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:4px;
+  color:var(--text);padding:8px 10px;font-family:'Outfit',sans-serif;font-size:13px;outline:none;transition:border-color .15s}
+input[type=date]:focus{border-color:var(--accent)}
+.drow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.drop-zone{border:2px dashed var(--border);border-radius:var(--r);padding:20px 14px;
+  text-align:center;transition:all .2s;background:var(--bg)}
+.drop-zone.drag-over{border-color:var(--accent);background:rgba(10,122,191,.04)}
+.drop-icon{font-size:26px;margin-bottom:6px}
+.drop-zone p{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px}
+.drop-zone strong{display:block;font-size:13px;color:var(--text);margin-bottom:4px}
+.browse-btn{display:inline-block;padding:6px 18px;background:var(--accent);color:#fff;
+  border:none;border-radius:4px;font-family:'Outfit',sans-serif;font-size:12px;
+  font-weight:600;cursor:pointer;transition:opacity .15s}
+.browse-btn:hover{opacity:.85}
+.file-info{background:var(--surface);border:1px solid var(--green);border-radius:4px;
+  padding:9px 11px;display:none;align-items:center;gap:9px}
+.file-info.show{display:flex}
+.fi-name{font-weight:600;color:var(--text);font-family:'Fira Mono',monospace;font-size:11px;word-break:break-all}
+.fi-size{color:var(--muted);font-size:11px}
+
+.btn{width:100%;padding:10px;border-radius:var(--r);border:none;cursor:pointer;
+  font-family:'Outfit',sans-serif;font-size:14px;font-weight:700;transition:all .15s;
+  display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--purple));color:#fff}
+.btn-primary:hover{opacity:.9}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed}
+.btn-wrap{display:none;flex-direction:column;gap:7px;margin-top:9px}
+.btn-wrap.show{display:flex}
+.btn-xl{background:var(--green);color:#fff}
+.btn-xl:hover{opacity:.9}
+.btn-pdf{background:var(--red);color:#fff}
+.btn-pdf:hover{opacity:.9}
+
+/* LOG */
+.log-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.log-hdr{padding:9px 14px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;
+  display:flex;align-items:center;gap:8px}
+.log-body{padding:10px 14px;font-family:'Fira Mono',monospace;font-size:12px;
+  line-height:2;max-height:180px;overflow-y:auto}
+.le{display:flex;gap:10px}
+.le .ts{color:var(--muted);flex-shrink:0;font-size:11px}
+.le.ok .msg{color:#2E7D32}
+.le.warn .msg{color:#E65100}
+.le.err .msg{color:var(--red)}
+.le.info .msg{color:var(--accent)}
+.log-ph{color:var(--muted);font-size:12px}
+
+/* CONTENT */
+.content{padding:20px 24px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+
+/* REPORT AREA */
+.report-area{display:none}
+.report-area.show{display:block}
+.report-meta{margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.report-meta .dr{font-size:14px;font-weight:700}
+.report-meta .dr span{color:var(--accent);font-family:'Fira Mono',monospace;font-size:13px}
+.report-meta .agents{font-size:13px;color:var(--muted)}
+
+/* TABS */
+.tabs{display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r) var(--r) 0 0;padding:6px 6px 0;overflow-x:auto;scrollbar-width:none}
+.tab{padding:8px 16px;border-radius:4px 4px 0 0;font-size:14px;font-weight:600;cursor:pointer;
+  white-space:nowrap;color:var(--muted);transition:all .15s;border:1px solid transparent;border-bottom:none}
+.tab:hover{color:var(--text);background:var(--surface2)}
+.tab.active{background:var(--surface2);border-color:var(--border);color:var(--accent)}
+.tab-content{background:var(--surface2);border:1px solid var(--border);border-top:none;
+  border-radius:0 0 var(--r) var(--r);overflow:visible}
+.tab-pane{display:none;padding:18px}
+.tab-pane.active{display:block}
+
+/* TASK TITLE */
+.task-title{font-size:18px;font-weight:700;margin-bottom:14px;
+  display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:2px solid var(--border)}
+.tbadge{border-radius:20px;font-size:12px;padding:3px 10px;font-family:'Fira Mono',monospace;font-weight:600}
+.hint{font-size:14px;color:var(--muted);margin-bottom:12px;line-height:1.6}
+.no-data{color:var(--muted);font-size:15px;font-style:italic;padding:12px 0}
+
+/* ── TABLES ──────────────────────────────────────────────────────── */
+.dtw{overflow-x:auto;border-radius:8px;border:1px solid #ccc;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{padding:13px 16px;text-align:left;font-weight:700;font-size:13px;letter-spacing:.4px;
+  border-bottom:2px solid rgba(255,255,255,.3);white-space:nowrap;color:#fff}
+td{padding:11px 16px;border-bottom:1px solid rgba(0,0,0,.07);font-size:15px;color:#1A2332}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:rgba(0,0,0,.02)}
+tr:hover td{background:rgba(0,0,0,.04)}
+td.agentcell{font-family:'Outfit',sans-serif;font-weight:700;font-size:15px}
+td.num{text-align:right;font-weight:700;font-family:'Fira Mono',monospace;font-size:14px}
+td.dur{text-align:right;font-family:'Fira Mono',monospace;font-size:14px;color:#555}
+td.tagcell{font-size:15px}
+.sum-row td{font-weight:800;font-size:15px;border-top:2px solid rgba(0,0,0,.15)}
+td.agentcell.sum{font-weight:800}
+
+/* Task colour schemes: header bg / header text / sum-row bg / num colour */
+.c1{page-break-inside:avoid;break-inside:avoid;margin-bottom:4px} .c1 thead tr{background:#E65100} .c1 .sum-row td{background:#FFF3E0;color:#E65100} .c1 td.num{color:#E65100} .c1 .task-title{color:#E65100} .c1 .tbadge{background:#FFF3E0;color:#E65100}
+.c2{page-break-inside:avoid;break-inside:avoid;margin-bottom:4px} .c2 thead tr{background:#00695C} .c2 .sum-row td{background:#DDFAF5;color:#00695C} .c2 td.num{color:#00695C} .c2 .task-title{color:#00695C} .c2 .tbadge{background:#DDFAF5;color:#00695C}
+.c3{page-break-inside:avoid;break-inside:avoid;margin-bottom:4px} .c3 thead tr{background:#6A1B9A} .c3 .sum-row td{background:#F3E5F5;color:#6A1B9A} .c3 td.num{color:#6A1B9A} .c3 .task-title{color:#6A1B9A} .c3 .tbadge{background:#F3E5F5;color:#6A1B9A}
+.c4{page-break-inside:avoid;break-inside:avoid;margin-bottom:4px} .c4 thead tr{background:#DAA520} .c4 .sum-row td{background:#FFFACD;color:#DAA520} .c4 td.num{color:#DAA520} .c4 .task-title{color:#DAA520} .c4 .tbadge{background:#FFFACD;color:#DAA520}
+.c5{page-break-inside:avoid;break-inside:avoid;margin-bottom:4px} .c5 thead tr{background:#E67300} .c5 .sum-row td{background:#FFF3E0;color:#E67300} .c5 td.num{color:#E67300} .c5 .task-title{color:#E67300} .c5 .tbadge{background:#FFF3E0;color:#E67300}
+.c6{page-break-inside:avoid;break-inside:avoid;margin-bottom:4px} .c6 thead tr{background:#880E4F} .c6 .sum-row td{background:#FCE4EC;color:#880E4F} .c6 td.num{color:#880E4F} .c6 .task-title{color:#880E4F} .c6 .tbadge{background:#FCE4EC;color:#880E4F}
+.c7{page-break-inside:avoid;break-inside:avoid;margin-bottom:4px} .c7 thead tr{background:#004D40} .c7 .sum-row td{background:#E0F2F1;color:#004D40} .c7 td.num{color:#004D40} .c7 .task-title{color:#004D40} .c7 .tbadge{background:#E0F2F1;color:#004D40}
+.c8{page-break-inside:avoid;break-inside:avoid;margin-bottom:4px} .c8 thead tr{background:#283593} .c8 .sum-row td{background:#E8EAF6;color:#283593} .c8 td.num{color:#283593} .c8 .task-title{color:#283593} .c8 .tbadge{background:#E8EAF6;color:#283593}
+.c9{page-break-inside:avoid;break-inside:avoid;margin-bottom:4px} .c9 thead tr{background:#E65100} .c9 .sum-row td{background:#FFF3E0;color:#E65100} .c9 td.num{color:#E65100} .c9 .task-title{color:#E65100} .c9 .tbadge{background:#FFF3E0;color:#E65100}
+
+/* welcome */
+.welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:48px;color:var(--muted);gap:10px}
+.welcome-icon{font-size:48px;opacity:.2}
+.welcome h2{font-size:18px;color:var(--text);opacity:.4;font-weight:500}
+.welcome p{font-size:14px;line-height:1.8;max-width:320px}
+
+/* matrack badge */
+.matrack-badge{display:inline-block;padding:2px 7px;border-radius:3px;font-size:12px;
+  background:rgba(217,119,6,.12);color:#D97706;border:1px solid rgba(217,119,6,.3);font-family:'Fira Mono',monospace}
+
+.spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;
+  border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">IST</div>
+  <div class="header-title">
+    <h1>Daily Agents Report Tool</h1>
+    <p>IST Team · Automated Report Generator</p>
+  </div>
+  <div class="header-badge">v2.0 · IST Timezone</div>
+</header>
+
+<main>
+<div class="sidebar">
+
+  <div>
+    <div class="slabel">1 · Date Range (IST)</div>
+    <div class="card">
+      <div class="drow">
+        <div><label>Start Date</label><input type="date" id="startDate"></div>
+        <div><label>End Date</label><input type="date" id="endDate"></div>
+      </div>
+      <div style="margin-top:7px;font-size:10px;color:var(--muted)">
+        Call timestamps are PST — converted to IST automatically (+13h 30m)
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="slabel">2 · Upload Workbook</div>
+    <div class="card" style="padding:11px">
+      <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none">
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-icon">📊</div>
+        <strong>Drop Excel workbook here</strong>
+        <p>Single .xlsx with all IST team data</p>
+        <button type="button" class="browse-btn" onclick="document.getElementById('fileInput').click()">Browse File</button>
+      </div>
+      <div class="file-info" id="fileInfo">
+        <span style="color:var(--green);font-size:16px">✅</span>
+        <div>
+          <div class="fi-name" id="fileName"></div>
+          <div class="fi-size" id="fileSize"></div>
+        </div>
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:var(--muted);line-height:1.6">
+        Expected sheets: <em>Agent list · Ticket count sheet · Matrack activity count · Work division · Call count · Daily ticket error · Other feedbacks</em>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="slabel">3 · Review Sheet Names</div>
+    <div class="card" style="padding:11px">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:9px;line-height:1.6">
+        Enter the <b>exact tab names</b> from your workbook. Check the Processing Log after uploading to see your sheet names.
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <div>
+          <label>Matrack Ticket Review sheet</label>
+          <input type="text" id="sheetMatrackReview" value="Matrack review count"
+            style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:4px;
+            color:var(--text);padding:6px 8px;font-family:'Fira Mono',monospace;font-size:11px;outline:none">
+        </div>
+        <div>
+          <label>FF Ticket Review sheet</label>
+          <input type="text" id="sheetFFReview" value="FF review count"
+            style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:4px;
+            color:var(--text);padding:6px 8px;font-family:'Fira Mono',monospace;font-size:11px;outline:none">
+        </div>
+        <div>
+          <label>Call Review Count sheet</label>
+          <input type="text" id="sheetCallReview" value="Call review count"
+            style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:4px;
+            color:var(--text);padding:6px 8px;font-family:'Fira Mono',monospace;font-size:11px;outline:none">
+        </div>
+        <div style="margin-top:7px">
+          <label>Post Shipment Calls sheet</label>
+          <select id="sheetPostShipment" style="width:100%;background:var(--surface);border:1px solid var(--border);
+            border-radius:4px;color:var(--text);padding:6px 8px;font-family:'Fira Mono',monospace;
+            font-size:11px;outline:none;cursor:pointer">
+            <option value="">— upload file first —</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="slabel">4 · Generate</div>
+    <button class="btn btn-primary" id="generateBtn" onclick="generate()" disabled>
+      <span id="btnLabel">Generate Report</span>
+    </button>
+    <div class="btn-dl-wrap" id="dlWrap">
+      <button class="btn btn-xl" onclick="downloadExcel()">⬇ Download Excel</button>
+      <button class="btn btn-pdf" onclick="downloadPDF()">⬇ Download PDF</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="content" id="contentArea">
+
+  <div class="log-panel">
+    <div class="log-hdr"><span style="color:var(--accent)">◉</span> Processing Log</div>
+    <div class="log-body" id="logBody">
+      <div class="log-ph">Upload a workbook and click Generate to begin.</div>
+    </div>
+  </div>
+
+  <div class="welcome" id="welcomeState">
+    <div class="welcome-icon">📋</div>
+    <h2>No report generated yet</h2>
+    <p>Select a date range, upload your IST Team workbook, then click Generate Report.</p>
+  </div>
+
+  <div class="report-area" id="reportArea">
+    <div style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div style="font-size:12px;font-weight:600">
+        Report — <span id="reportDR" style="color:var(--accent);font-family:'Fira Mono',monospace;font-size:11px"></span>
+      </div>
+      <div style="font-size:11px;color:var(--muted)" id="agentCountLabel"></div>
+    </div>
+    <div class="tabs" id="tabBar"></div>
+    <div class="tab-content" id="tabContent"></div>
+  </div>
+
+</div>
+</main>
+
+<script>
+// ═══════════════════════════════════════════
+// ACTUAL SHEET NAMES (from the uploaded file)
+// ═══════════════════════════════════════════
+const SHEET = {
+  AGENTS:    'Agent list',
+  CALLS:     'Call count',
+  TICKETS:   'Ticket count sheet',
+  MATRACK:   'Matrack activity count',
+  WORKDIV:   'Work division',
+  ERRORS:    'Daily ticket error',
+  FEEDBACK:  'Other feedbacks',
+  MATRACK_REVIEW: 'Matrack review count',
+  FF_REVIEW:      'FF review count',
+  CALL_REVIEW:       'Call review count',
+  POST_SHIPMENT:     'Post shipment calls'
+};
+
+// Find a sheet case-insensitively; for Post Shipment also matches partial names
+function getSheet(workbook, name) {
+  if (!workbook || !name) return null;
+  // Exact match first
+  if (workbook.Sheets[name]) return workbook.Sheets[name];
+  // Case-insensitive exact match
+  const key = name.toLowerCase().trim();
+  let found = workbook.SheetNames.find(function(n) {
+    return n.toLowerCase().trim() === key;
+  });
+  if (found) return workbook.Sheets[found];
+  // Partial match — sheet name starts with our key or our key starts with sheet name
+  // (handles "Post shipment" matching "Post shipment calls" and vice versa)
+  found = workbook.SheetNames.find(function(n) {
+    const nl = n.toLowerCase().trim();
+    return nl.startsWith(key) || key.startsWith(nl);
+  });
+  return found ? workbook.Sheets[found] : null;
+}
+
+// Get the actual sheet name (for logging)
+function findSheetName(workbook, name) {
+  if (!workbook) return null;
+  if (workbook.Sheets[name]) return name;
+  const key = name.toLowerCase().trim();
+  return workbook.SheetNames.find(function(n) {
+    return n.toLowerCase().trim() === key;
+  }) || null;
+}
+
+const ACTIVITY_TYPES = ['ELD','MA1085W-GPS','Cable Replacement','Return Label','Trailer Dropship','Other'];
+const IST_PST_MS = 810 * 60 * 1000; // 13h30m in ms
+
+let wb = null, reportData = null;
+
+// ═══════════════════════════════════════════
+// FILE HANDLING
+// ═══════════════════════════════════════════
+const dz = document.getElementById('dropZone');
+const fi = document.getElementById('fileInput');
+
+// Drag and drop
+dz.addEventListener('dragover',  e => { e.preventDefault(); e.stopPropagation(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', e => { e.preventDefault(); dz.classList.remove('drag-over'); });
+dz.addEventListener('drop', e => {
+  e.preventDefault(); e.stopPropagation();
+  dz.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) loadFile(file);
+});
+
+// Browse button triggers hidden input
+fi.addEventListener('change', () => { if (fi.files && fi.files[0]) loadFile(fi.files[0]); });
+
+function loadFile(file) {
+  if (!file.name.match(/\.xlsx?$/i)) { alert('Please upload an Excel (.xlsx) file'); return; }
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileSize').textContent = (file.size/1024).toFixed(1) + ' KB';
+  document.getElementById('fileInfo').classList.add('show');
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      // Note: no dense:false — not supported by this xlsx version
+      try {
+        wb = XLSX.read(e.target.result, { type:'array', cellStyles:true, cellDates:true });
+      } catch(e1) {
+        // Fallback without styles (some files cause style parsing errors)
+        wb = XLSX.read(e.target.result, { type:'array', cellDates:true });
+        log('warn', 'Loaded without cell styles (style parsing failed)');
+      }
+      log('info', 'Loaded: ' + file.name + ' — ' + wb.SheetNames.length + ' sheets found');
+      log('info', 'Sheets: ' + wb.SheetNames.map(function(s){ return '"'+s+'"'; }).join(', '));
+
+      // Fill all 3 dropdowns with every sheet name from the workbook
+      // Core sheets already used by other tasks — never auto-select these for review dropdowns
+      var coreSheets = [
+        norm(SHEET.AGENTS), norm(SHEET.CALLS), norm(SHEET.TICKETS),
+        norm(SHEET.MATRACK), norm(SHEET.WORKDIV), norm(SHEET.ERRORS), norm(SHEET.FEEDBACK)
+      ];
+
+      var dropdownIds = ['sheetMatrackReview', 'sheetFFReview', 'sheetCallReview', 'sheetPostShipment'];
+      var dropdownLabels = {
+        sheetMatrackReview: 'Matrack Review',
+        sheetFFReview:      'FF Review',
+        sheetCallReview:    'Call Review',
+        sheetPostShipment:  'Post Shipment'
+      };
+
+      dropdownIds.forEach(function(id) {
+        var sel = document.getElementById(id);
+        if (!sel) return;
+        sel.innerHTML = '<option value="">— select sheet —</option>';
+        var autoMatch = null;
+
+        wb.SheetNames.forEach(function(name) {
+          var opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name;
+          sel.appendChild(opt);
+
+          // Skip core sheets — they belong to other tasks
+          if (coreSheets.indexOf(norm(name)) >= 0) return;
+
+          // Try to auto-select: sheet name must contain "review"
+          // plus an extra keyword specific to each dropdown
+          var nameLower = name.toLowerCase();
+          var hasReview = nameLower.indexOf('review') >= 0 || nameLower.indexOf('count') >= 0;
+          var extraMatch = false;
+          if (id === 'sheetMatrackReview') extraMatch = nameLower.indexOf('matrack') >= 0;
+          if (id === 'sheetFFReview')      extraMatch = nameLower.indexOf('ff') >= 0;
+          if (id === 'sheetCallReview')    extraMatch = nameLower.indexOf('call') >= 0;
+
+          if (!autoMatch && hasReview && extraMatch) {
+            autoMatch = name;
+          }
+          // Post Shipment: match any sheet containing "post" or "shipment"
+          // Also skip the main call count sheet to avoid false match
+          if (id === 'sheetPostShipment' && !autoMatch) {
+            var isCallCount = nameLower === norm(SHEET.CALLS);
+            if (!isCallCount && (nameLower.indexOf('post') >= 0 || nameLower.indexOf('shipment') >= 0)) {
+              autoMatch = name;
+            }
+          }
+        });
+
+        if (autoMatch) {
+          sel.value = autoMatch;
+          log('ok', dropdownLabels[id] + ': auto-selected "' + autoMatch + '"');
+        } else {
+          log('warn', dropdownLabels[id] + ': not found — please select from dropdown');
+        }
+      });
+
+      autoDetectDates(wb);
+      checkReady();
+    } catch(err) { log('err', 'Failed to read file: ' + err.message + ' — ' + (err.stack||'').split('\n')[1]); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// Scan call count sheet for PST timestamps → convert to IST → set date pickers
+function autoDetectDates(workbook) {
+  const sheet = workbook.Sheets[SHEET.CALLS];
+  if (!sheet) return;
+  const ref = sheet['!ref'];
+  if (!ref) return;
+  const range = XLSX.utils.decode_range(ref);
+
+  // Find CallStartTime column
+  let hdrRow = -1, timeCol = -1;
+  outer: for (let R = range.s.r; R <= Math.min(range.e.r, range.s.r + 25); R++) {
+    for (let C = range.s.c; C <= Math.min(range.e.c, range.s.c + 5); C++) {
+      const cell = sheet[XLSX.utils.encode_cell({r:R, c:C})];
+      if (cell && norm(String(cell.v||'')) === 'callstarttime') {
+        hdrRow = R; timeCol = C; break outer;
+      }
+    }
+  }
+  if (hdrRow < 0) return;
+
+  const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000; // IST = UTC+5:30
+  let minIST = null, maxIST = null;
+
+  for (let R = hdrRow + 1; R <= range.e.r; R++) {
+    const cell = sheet[XLSX.utils.encode_cell({r:R, c:timeCol})];
+    if (!cell || cell.v == null) continue;
+    let pstMs;
+    if (cell.v instanceof Date) {
+      // SheetJS Date objects are in UTC — but Excel PST times stored without TZ
+      // The number represents the PST wall-clock time as if it were UTC, so add 8h
+      pstMs = cell.v.getTime() + 8 * 3600 * 1000;
+    } else {
+      const raw = String(cell.v).trim();
+      if (!raw || !/\d{4}-\d{2}-\d{2}/.test(raw)) continue;
+      // Parse explicitly as PST (UTC-8)
+      pstMs = new Date(raw.replace(' ','T') + '-08:00').getTime();
+    }
+    if (isNaN(pstMs)) continue;
+    const istMs = pstMs + IST_OFFSET_MS;
+    if (minIST === null || istMs < minIST) minIST = istMs;
+    if (maxIST === null || istMs > maxIST) maxIST = istMs;
+  }
+
+  if (minIST === null) return;
+
+  // Convert to YYYY-MM-DD using UTC methods (since we stored IST as UTC offset)
+  const toISTDateStr = ms => {
+    const d = new Date(ms);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+  };
+
+  const startStr = toISTDateStr(minIST);
+  const endStr   = toISTDateStr(maxIST);
+  document.getElementById('startDate').value = startStr;
+  document.getElementById('endDate').value   = endStr;
+  log('ok', `Auto-detected IST date range: ${startStr} → ${endStr}`);
+}
+
+function checkReady() {
+  const s = document.getElementById('startDate').value;
+  const e = document.getElementById('endDate').value;
+  document.getElementById('generateBtn').disabled = !(wb && s && e);
+}
+document.getElementById('startDate').addEventListener('change', checkReady);
+document.getElementById('endDate').addEventListener('change', checkReady);
+
+// ═══════════════════════════════════════════
+// LOGGING
+// ═══════════════════════════════════════════
+function log(type, msg) {
+  const body = document.getElementById('logBody');
+  const ph = body.querySelector('.log-ph');
+  if (ph) ph.remove();
+  const ts = new Date().toLocaleTimeString('en-IN',{hour12:false});
+  const el = document.createElement('div');
+  el.className = 'le ' + type;
+  el.innerHTML = `<span class="ts">${ts}</span><span class="msg">${escHtml(msg)}</span>`;
+  body.appendChild(el);
+  body.scrollTop = body.scrollHeight;
+}
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+function norm(s) { return String(s||'').trim().toLowerCase(); }
+function normName(s) { return String(s||'').trim(); }
+function sheetRows(sheet) { return XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false}); }
+
+// Match a full name (e.g. "Sayan Ghosh") against an agent list (e.g. ["Sayan"])
+function matchAgent(fullName, agentList) {
+  if (!agentList || agentList.length === 0) return normName(fullName) || null;
+  const fn = norm(fullName);
+  if (!fn) return null;
+  // Exact
+  let m = agentList.find(a => norm(a) === fn);
+  if (m) return m;
+  // First word of full name matches agent list entry
+  const firstWord = fn.split(/\s+/)[0];
+  m = agentList.find(a => norm(a) === firstWord);
+  if (m) return m;
+  // Agent list name is a prefix of the full name (e.g. "Sree" in list, "Sreelakshmi" in data)
+  m = agentList.find(a => fn.startsWith(norm(a)));
+  if (m) return m;
+  // Full name starts with agent list name (e.g. "Aniket" in list, "Aniket Rout" in data)
+  m = agentList.find(a => norm(a).length > 2 && fn.startsWith(norm(a)));
+  if (m) return m;
+  return null;
+}
+
+function dateInRange(d, start, end) {
+  if (!d) return false;
+  const ds = new Date(d); ds.setHours(0,0,0,0);
+  const s = new Date(start); s.setHours(0,0,0,0);
+  const e = new Date(end); e.setHours(23,59,59,999);
+  return ds >= s && ds <= e;
+}
+
+function classifyTicket(val, style) {
+  const s = String(val||'').trim().replace(/\.0$/, ''); // strip ".0" from floats
+  if (!s || s === '0') return null;
+  // Internal note
+  if (/\(\s*IN\s*\)/i.test(s)) return { number: s, type: 'internal_note' };
+  // DB update
+  if (/\(\s*[Dd][Bb]\s*\)/.test(s)) return { number: s.replace(/\s*\(\s*[Dd][Bb]\s*\)/,'').trim(), type: 'db_update' };
+  // Matrack: yellow fill (FFFFFF00 in ARGB)
+  const fillRgb = style?.fill?.fgColor?.rgb || '';
+  const isYellow = fillRgb.toUpperCase() === 'FFFFFF00' || fillRgb.toUpperCase() === 'FFFF00';
+  if (isYellow) return { number: s, type: 'matrack' };
+  // Regular
+  return { number: s, type: 'regular' };
+}
+
+function detectActivityType(text) {
+  const t = text.toLowerCase();
+  for (const at of ACTIVITY_TYPES) {
+    if (at !== 'Other' && t.includes(at.toLowerCase())) return at;
+  }
+  return 'Other';
+}
+
+// ═══════════════════════════════════════════
+// PARSERS
+// ═══════════════════════════════════════════
+
+// Agent list: names are horizontal in Row 2 (index 1)
+function parseAgentList(sheet) {
+  const rows = sheetRows(sheet);
+  const agents = [];
+  const src = rows.length > 1 ? rows[1] : (rows[0] || []);
+  src.forEach(cell => {
+    const name = normName(cell);
+    if (name && !agents.includes(name)) agents.push(name);
+  });
+  return agents;
+}
+
+// Ticket count: Row 1 = agent column headers, rows 2+ = tickets per column
+// Yellow fill (FFFFFF00) = Matrack
+function parseTicketCount(sheet, agents) {
+  if (!sheet) return [];
+  const ref = sheet['!ref'];
+  if (!ref) return [];
+  const range = XLSX.utils.decode_range(ref);
+
+  // Format: Col A = Agent Name | Col B = Support Group (ignored) | Col C = Ticket Count
+  // One agent per row. No header row assumed.
+  const result = [];
+
+  for (let R = range.s.r; R <= range.e.r; R++) {
+    // Col A — agent name
+    const cellA = sheet[XLSX.utils.encode_cell({r:R, c:range.s.c})];
+    if (!cellA || cellA.v == null) continue;
+    const agentName = normName(String(cellA.v)).trim();
+    if (!agentName) continue;
+
+    // Skip header rows (if any) where col A is "Agent" or "Name"
+    if (norm(agentName) === 'agent' || norm(agentName) === 'name') continue;
+
+    // Col B — support group (skip)
+    // Col C — ticket count (3rd column = range.s.c + 2)
+    const cellC = sheet[XLSX.utils.encode_cell({r:R, c:range.s.c + 2})];
+    if (!cellC || cellC.v == null) continue;
+    const count = parseInt(String(cellC.v).trim());
+    if (isNaN(count)) continue;
+
+    result.push({ agent: agentName, ticketCount: count });
+    log('ok', 'Ticket: ' + agentName + ' = ' + count);
+  }
+
+  return result;
+}
+
+
+// Matrack activity: single column, agent name rows then "NNNNN Activity" order rows
+// Returns only agent name and total count
+function parseMatrackActivity(sheet, agents) {
+  if (!sheet) return [];
+  const rows = sheetRows(sheet);
+  const result = {};
+  let currentAgent = null;
+
+  rows.forEach(function(row) {
+    const val = String(row[0] || '').trim();
+    if (!val) return;
+
+    if (/^\d{4,}/.test(val)) {
+      // Order row — count it for current agent
+      if (currentAgent) result[currentAgent]++;
+    } else {
+      // Try to extract agent name from header patterns:
+      // "Order's assigned for @Akriti"
+      // "Order's assigned for Ambili"
+      // "Ambili U" (plain name)
+      var nameRaw = val;
+
+      // Strip "Order's assigned for" prefix and @ symbol
+      nameRaw = nameRaw.replace(/order[''s]*\s+assigned\s+for\s*/i, '').replace('@','').trim();
+
+      const matched = matchAgent(nameRaw, agents);
+      if (matched) {
+        currentAgent = matched;
+        if (!result[currentAgent]) result[currentAgent] = 0;
+      } else {
+        // Not an agent name — don't reset currentAgent (could be a blank or comment row)
+      }
+    }
+  });
+
+  return Object.entries(result)
+    .filter(function(e) { return e[1] > 0; })
+    .map(function(e) { return { agent: e[0], total: e[1] }; });
+}
+
+
+// Call count: metadata rows 1-8, headers in row 9, data from row 10
+// Times are in PST, convert to IST for date filtering
+function secsToHMS(s) {
+  s = Math.round(s || 0);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sc = s % 60;
+  return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(sc).padStart(2,'0');
+}
+
+function parseCallCount(sheet, agents, start, end) {
+  if (!sheet) return [];
+  const ref = sheet['!ref'];
+  if (!ref) return [];
+  const range = XLSX.utils.decode_range(ref);
+  let hdrRow = -1;
+  for (let R = range.s.r; R <= Math.min(range.e.r, range.s.r + 25); R++) {
+    for (let C = range.s.c; C <= Math.min(range.e.c, range.s.c + 5); C++) {
+      const cell = sheet[XLSX.utils.encode_cell({r:R, c:C})];
+      if (cell && norm(String(cell.v||'')) === 'callstarttime') { hdrRow = R; break; }
+    }
+    if (hdrRow >= 0) break;
+  }
+  if (hdrRow < 0) { log('warn', 'Call count: CallStartTime header not found'); return []; }
+  log('info', 'Call count: header at Excel row ' + (hdrRow + 1));
+  const colMap = {};
+  for (let C = range.s.c; C <= range.e.c; C++) {
+    const cell = sheet[XLSX.utils.encode_cell({r:hdrRow, c:C})];
+    if (cell && cell.v) colMap[norm(String(cell.v))] = C;
+  }
+  const iTime   = (colMap['callstarttime']      !== undefined) ? colMap['callstarttime']      : -1;
+  const iDir    = (colMap['direction']           !== undefined) ? colMap['direction']           : -1;
+  const iRes    = (colMap['result']              !== undefined) ? colMap['result']              : -1;
+  const iOwner  = (colMap['owner']               !== undefined) ? colMap['owner']               : -1;
+  const iBizLbl = (colMap['businessnumberlabel'] !== undefined) ? colMap['businessnumberlabel'] : -1;
+  const iSecs   = (colMap['totalseconds']        !== undefined) ? colMap['totalseconds']        : -1;
+  if (iTime < 0) { log('err', 'Call count: CallStartTime column missing'); return []; }
+  if (iOwner < 0) log('warn', 'Call count: Owner column not found');
+  if (iSecs < 0)  log('warn', 'Call count: TotalSeconds column not found');
+
+  function getStr(R, C) {
+    if (C < 0) return '';
+    const cell = sheet[XLSX.utils.encode_cell({r:R, c:C})];
+    if (!cell || cell.v == null || cell.v instanceof Date) return '';
+    return String(cell.v).trim();
+  }
+  function getNum(R, C) {
+    if (C < 0) return 0;
+    const cell = sheet[XLSX.utils.encode_cell({r:R, c:C})];
+    if (!cell || cell.v == null) return 0;
+    return parseFloat(cell.v) || 0;
+  }
+
+  const result = {};
+  const unmatched = new Set();
+  let total = 0, inRange = 0;
+  const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
+  for (let R = hdrRow + 1; R <= range.e.r; R++) {
+    const timeCell = sheet[XLSX.utils.encode_cell({r:R, c:iTime})];
+    if (!timeCell || timeCell.v == null) continue;
+    total++;
+    let pstMs;
+    if (timeCell.v instanceof Date) {
+      pstMs = timeCell.v.getTime() + 8 * 3600 * 1000;
+    } else {
+      const sv = String(timeCell.v).trim();
+      if (!/[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(sv)) continue;
+      pstMs = new Date(sv.replace(' ','T') + '-08:00').getTime();
+    }
+    if (isNaN(pstMs)) continue;
+    const istD = new Date(pstMs + IST_OFFSET_MS);
+    const dateStr = istD.getUTCFullYear() + '-' + String(istD.getUTCMonth()+1).padStart(2,'0') + '-' + String(istD.getUTCDate()).padStart(2,'0');
+    if (!dateInRange(new Date(dateStr), new Date(start), new Date(end))) continue;
+    inRange++;
+    let ownerRaw = getStr(R, iOwner);
+    if (!ownerRaw) ownerRaw = getStr(R, iBizLbl);
+    const agentName = matchAgent(ownerRaw, agents);
+    if (!agentName) { if (ownerRaw) unmatched.add(ownerRaw); continue; }
+    if (!result[agentName]) result[agentName] = {inbound:0,inSecs:0,outbound:0,outSecs:0,voicemail:0,vmSecs:0};
+    const ag  = result[agentName];
+    const dir = norm(getStr(R, iDir));
+    const res = norm(getStr(R, iRes));
+    const sec = getNum(R, iSecs);
+    if (dir === 'incoming') {
+      if (res === 'missed' || res.includes('voicemail')) { ag.voicemail++; ag.vmSecs += sec; }
+      else { ag.inbound++; ag.inSecs += sec; }
+    } else if (dir === 'outgoing') {
+      ag.outbound++; ag.outSecs += sec;
+    }
+  }
+  log('info', 'Call count: ' + total + ' scanned, ' + inRange + ' in IST range, ' + Object.keys(result).length + ' agents');
+  if (unmatched.size > 0) log('warn', 'Unmatched owners: ' + [...unmatched].join(', '));
+  return Object.entries(result).map(function(entry) {
+    const agent = entry[0]; const d = entry[1];
+    const totalCalls = d.inbound + d.outbound + d.voicemail;
+    const totalSecs  = d.inSecs + d.outSecs + d.vmSecs;
+    return { agent,
+      inbound: d.inbound, inboundDur: secsToHMS(d.inSecs),
+      outbound: d.outbound, outboundDur: secsToHMS(d.outSecs),
+      voicemail: d.voicemail, voicemailDur: secsToHMS(d.vmSecs),
+      totalCalls: totalCalls, totalDur: secsToHMS(totalSecs),
+      _inSecs: d.inSecs, _outSecs: d.outSecs, _vmSecs: d.vmSecs };
+  });
+}
+
+// Work division: Col A = task, Col B onwards = agents (no header row)
+function parseWorkDivision(sheet) {
+  if (!sheet) return [];
+  const rows = sheetRows(sheet);
+  return rows.map(row => {
+    const task = String(row[0]||'').replace(/\n/g,' ').trim();
+    if (!task) return null;
+    const taskAgents = row.slice(1).map(v=>normName(v)).filter(Boolean);
+    return { task, agents: taskAgents.join(', ') || '—' };
+  }).filter(Boolean);
+}
+
+// Daily ticket error: blocked format in column B
+// Each block: colA=number, colB=ticket URL, then Error:/Agent:/Action Taken: rows
+function parseTicketErrors(sheet) {
+  if (!sheet) return [];
+  const ref = sheet['!ref'];
+  if (!ref) return [];
+  const range = XLSX.utils.decode_range(ref);
+  const entries = [];
+  let cur = null;
+
+  for (let R = range.s.r; R <= range.e.r; R++) {
+    const cA = sheet[XLSX.utils.encode_cell({r:R, c:range.s.c})];
+    const cB = sheet[XLSX.utils.encode_cell({r:R, c:range.s.c+1})];
+    const valA = cA && cA.v != null ? String(cA.v).trim() : '';
+    const valB = cB && cB.v != null ? String(cB.v).trim() : '';
+
+    // New entry: col A is a number AND col B has the ticket URL
+    const num = parseFloat(valA);
+    if (!isNaN(num) && num > 0 && valB) {
+      if (cur) entries.push(cur);
+      cur = { num: String(Math.round(num)), ticket: valB, error:'', agent:'', action:'' };
+      continue;
+    }
+
+    // New entry: col A has a ticket/order reference (not a number, not Error/Agent/Action)
+    // e.g. "SI51405, SI51389..."
+    if (valA && isNaN(num) &&
+        !/^error\s*:/i.test(valA) &&
+        !/^agent\s*:/i.test(valA) &&
+        !/^action\s*taken\s*:/i.test(valA) &&
+        valA.length > 3) {
+      // Could be a ticket reference — start new entry
+      if (cur && (cur.error || cur.agent)) entries.push(cur);
+      cur = { num: '', ticket: valA, error:'', agent:'', action:'' };
+      continue;
+    }
+
+    if (!cur) continue;
+
+    // Error / Agent / Action — check col B first (indented format), then col A
+    var line = valB || valA;
+    if (!line) continue;
+
+    // Handle "Error :" and "Error:" (with or without space before colon)
+    if (/^error\s*:/i.test(line))
+      cur.error  = line.replace(/^error\s*:\s*/i, '').trim();
+    else if (/^agent\s*:/i.test(line))
+      cur.agent  = line.replace(/^agent\s*:\s*/i, '').trim();
+    else if (/^action\s*taken\s*:/i.test(line))
+      cur.action = line.replace(/^action\s*taken\s*:\s*/i, '').trim();
+  }
+
+  if (cur && (cur.ticket || cur.error)) entries.push(cur);
+  log('info', 'Ticket errors: ' + entries.length + ' entries parsed');
+  return entries;
+}
+
+
+
+
+// Other feedbacks: numbered list, Col A = number, Col B = text
+function parseOtherFeedback(sheet) {
+  if (!sheet) return [];
+  const rows = sheetRows(sheet);
+  return rows.map(row => {
+    const num = String(row[0]||'').trim().replace('.0','');
+    const text = String(row[1]||'').trim();
+    if (!num || !text || isNaN(parseInt(num))) return null;
+    return { num, text };
+  }).filter(Boolean);
+}
+
+// ═══════════════════════════════════════════
+// GENERATE
+// ═══════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
+// REVIEW SHEET PARSER — Col A: Agent name, Col B: Count
+// ═══════════════════════════════════════════════════════════
+// Flexible agent matcher for review sheets —
+// uses the name exactly as written if not found in agent list
+function matchReviewAgent(nameRaw, agents) {
+  if (!nameRaw) return null;
+  const key = norm(nameRaw);
+  // 1. Exact match
+  let m = agents.find(function(a){ return norm(a) === key; });
+  if (m) return m;
+  // 2. Agent list name starts with the written name (e.g. "Sree" → "Sreelakshmi")
+  m = agents.find(function(a){ return norm(a).startsWith(key) && key.length >= 3; });
+  if (m) return m;
+  // 3. Written name starts with agent list name (e.g. "Sreelakshmi" → "Sree")
+  m = agents.find(function(a){ return key.startsWith(norm(a)) && norm(a).length >= 3; });
+  if (m) return m;
+  // 4. Use the name as-is (not in agent list, but still show it)
+  return nameRaw.trim();
+}
+
+function parsePostShipment(sheet) {
+  if (!sheet) return [];
+  const ref = sheet['!ref'];
+  if (!ref) return [];
+  const range = XLSX.utils.decode_range(ref);
+  var entries = [];
+  var currentAgent = '';
+
+  for (var R = range.s.r; R <= range.e.r; R++) {
+    var vals = [];
+    for (var C = range.s.c; C <= Math.min(range.e.c, range.s.c + 4); C++) {
+      var cell = sheet[XLSX.utils.encode_cell({r:R, c:C})];
+      vals.push(cell && cell.v != null ? String(cell.v).trim() : '');
+    }
+    var colA = vals[0] || '';
+    var colB = vals[1] || '';
+    var colC = vals[2] || '';
+
+    // Skip fully blank rows
+    if (!colA && !colB && !colC) continue;
+
+    // Skip header rows
+    var normA = norm(colA), normB = norm(colB), normC = norm(colC);
+    if (normA === 'sl no' || normA === 'sl' || normA === 'type' || normA === 'order type') continue;
+    if (normB === 'type' || normB === 'order type') continue;
+
+    // Check all cells for "Post shipment calls done by AgentName"
+    var foundAgent = false;
+    for (var ci = 0; ci < vals.length; ci++) {
+      var agentM = vals[ci].match(/post\s*shipment\s*calls?\s*done\s*by\s*(.+)/i);
+      if (agentM) { currentAgent = agentM[1].trim(); foundAgent = true; break; }
+    }
+    if (foundAgent) continue;
+
+    // SL number row: col A starts with 4+ digits
+    var slMatch = colA.match(/^(\d{4,})\s*[-–]?\s*(.*)/);
+    if (slMatch) {
+      var slNo = slMatch[1];
+      // Call details = everything after SL no in col A (strip leading dash/space)
+      var callDetails = slMatch[2].replace(/^[-–]\s*/, '').trim();
+
+      // Determine order type:
+      // Col B is order type if it's short and looks like a product code (ELD, GPS, etc.)
+      // Col C is fallback
+      var isOrderType = function(v) {
+        return v && v.length <= 30 && /^[A-Z0-9][\w\s\-\/\+]*$/i.test(v) && !/attempt|vm|cx|left|sent|pick|call|help|setup|mail/i.test(v);
+      };
+
+      var orderType = '';
+      if (isOrderType(colB)) {
+        orderType = colB;
+      } else if (isOrderType(colC)) {
+        orderType = colC;
+      }
+
+      // If colB is NOT an order type but callDetails is empty, use colB as callDetails
+      if (!callDetails && colB && !isOrderType(colB)) {
+        callDetails = colB;
+      }
+
+      entries.push({ slNo: slNo, agent: currentAgent, orderType: orderType, callDetails: callDetails });
+      continue;
+    }
+
+    // Plain agent name row (e.g. "Aniket" or "Sayan" alone in col A)
+    if (colA && !colA.match(/\d/) && !colB && !colC) {
+      currentAgent = colA.trim();
+      log('ok', 'Post shipment agent: ' + currentAgent);
+    }
+  }
+
+  log('info', 'Post shipment: ' + entries.length + ' entries');
+  return entries;
+}
+
+
+
+
+
+function parseReviewSheet(sheet, agents) {
+  if (!sheet) return [];
+  const ref = sheet['!ref'];
+  if (!ref) return [];
+  const range = XLSX.utils.decode_range(ref);
+  const result = [];
+
+  log('info', 'Review sheet range: rows ' + range.s.r + '-' + range.e.r + ', cols ' + range.s.c + '-' + range.e.c);
+
+  for (let R = range.s.r; R <= range.e.r; R++) {
+    for (let C = range.s.c; C <= range.e.c; C++) {
+      const cell = sheet[XLSX.utils.encode_cell({r:R, c:C})];
+      if (!cell || cell.v == null) continue;
+      const val = String(cell.v).trim();
+      if (!val || !val.includes(':')) continue;
+
+      const ci = val.indexOf(':');
+      const name  = val.slice(0, ci).trim();
+      const countStr = val.slice(ci + 1).trim();
+      const count = parseInt(countStr);
+
+      // Skip: no name, no valid count, name looks like a date/timestamp
+      if (!name || isNaN(count) || count <= 0) continue;
+      // Skip names containing digits (dates like "Tue Apr 14 2026 22")
+      if (/\d/.test(name)) continue;
+      // Skip names that are too long to be agent names (>30 chars = probably a sentence)
+      if (name.length > 30) continue;
+
+      result.push({ agent: name, count: count });
+      log('ok', 'Review parsed: ' + name + ' = ' + count);
+      break;
+    }
+  }
+
+  return result;
+}
+
+
+
+async function generate() {
+  const start = document.getElementById('startDate').value;
+  const end   = document.getElementById('endDate').value;
+  if (!wb || !start || !end) return;
+  if (new Date(start) > new Date(end)) { alert('Start date must be before or equal to end date'); return; }
+
+  // Read sheet names from dropdowns
+  SHEET.MATRACK_REVIEW = (document.getElementById('sheetMatrackReview').value || '').trim();
+  SHEET.FF_REVIEW      = (document.getElementById('sheetFFReview').value      || '').trim();
+  SHEET.CALL_REVIEW    = (document.getElementById('sheetCallReview').value    || '').trim();
+  var psEl = document.getElementById('sheetPostShipment');
+  SHEET.POST_SHIPMENT  = psEl ? (psEl.value || '').trim() : '';
+  if (SHEET.MATRACK_REVIEW) log('info', 'Matrack review sheet: "' + SHEET.MATRACK_REVIEW + '"');
+  else log('warn', 'No Matrack review sheet selected');
+  if (SHEET.FF_REVIEW) log('info', 'FF review sheet: "' + SHEET.FF_REVIEW + '"');
+  else log('warn', 'No FF review sheet selected');
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  document.getElementById('btnLabel').innerHTML = '<div class="spinner"></div> Processing…';
+  document.getElementById('logBody').innerHTML = '';
+  log('info', `Generating report for ${start} → ${end} (IST)`);
+
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const agents = wb.SheetNames.includes(SHEET.AGENTS)
+      ? parseAgentList(getSheet(wb, SHEET.AGENTS)) : [];
+    if (agents.length) log('ok', `Agents in scope: ${agents.join(', ')}`);
+    else log('warn', 'No agent list found — all agents in data included');
+
+    const report = {
+      dateRange: { start, end }, agents,
+      callCount:      parseCallCount(getSheet(wb, SHEET.CALLS), agents, start, end),
+      ticketCount:    parseTicketCount(getSheet(wb, SHEET.TICKETS), agents),
+      matrack:        parseMatrackActivity(getSheet(wb, SHEET.MATRACK), agents),
+      workDivision:   parseWorkDivision(getSheet(wb, SHEET.WORKDIV)),
+      ticketErrors:   parseTicketErrors(getSheet(wb, SHEET.ERRORS)),
+      otherFeedback:  parseOtherFeedback(getSheet(wb, SHEET.FEEDBACK)),
+      matrackReview:  parseReviewSheet(getSheet(wb, SHEET.MATRACK_REVIEW), agents),
+      ffReview:       parseReviewSheet(getSheet(wb, SHEET.FF_REVIEW),      agents),
+      callReview:     parseReviewSheet(getSheet(wb, SHEET.CALL_REVIEW),    agents),
+      postShipment:   parsePostShipment(getSheet(wb, SHEET.POST_SHIPMENT))
+    };
+
+    // Log ALL sheet names found (helps debug name mismatches)
+    log('info', 'All sheets in workbook: ' + wb.SheetNames.map(function(n){ return '"'+n+'"'; }).join(', '));
+
+    // Log review sheet results with actual matched name
+    var mrName = findSheetName(wb, SHEET.MATRACK_REVIEW);
+    if (!mrName) log('warn', 'Matrack ticket review: NOT FOUND (expected "' + SHEET.MATRACK_REVIEW + '")');
+    else log('ok', 'Matrack ticket review: found as "' + mrName + '" — ' + report.matrackReview.length + ' agents');
+    if (report.matrackReview.length > 0) log('info', 'Matrack review agents: ' + report.matrackReview.map(function(d){return d.agent+'='+d.count;}).join(', '));
+
+    var ffName = findSheetName(wb, SHEET.FF_REVIEW);
+    if (!ffName) log('warn', 'FF ticket review: NOT FOUND (expected "' + SHEET.FF_REVIEW + '")');
+    else log('ok', 'FF ticket review: found as "' + ffName + '" — ' + report.ffReview.length + ' agents');
+    if (report.ffReview.length > 0) log('info', 'FF review agents: ' + report.ffReview.map(function(d){return d.agent+'='+d.count;}).join(', '));
+
+    var crName = findSheetName(wb, SHEET.CALL_REVIEW);
+    if (!crName) log('info', 'Call review: sheet not found (optional)');
+    else log('ok', 'Call review: found as "' + crName + '" — ' + report.callReview.length + ' agents');
+
+    reportData = report;
+    renderReport(report);
+    log('ok', '✓ Report generated successfully');
+  } catch(err) {
+    log('err', 'Error: ' + err.message);
+    console.error(err);
+  }
+  btn.disabled = false;
+  document.getElementById('btnLabel').textContent = 'Regenerate Report';
+}
+
+// ═══════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════
+function makeReviewTable(data, colourClass, taskLabel) {
+  const title = '<div class="task-title">' + taskLabel + ' <span class="tbadge">' + data.length + ' agents</span></div>';
+  if (!data.length) return '<div class="' + colourClass + '">' + title +
+    '<div class="no-data">No data found. Check the sheet name in the dropdown above.</div></div>';
+  let grand = 0;
+  const rows = data.map(function(d) {
+    grand += d.count;
+    return '<tr><td class="agentcell">' + escHtml(d.agent) + '</td><td class="num">' + d.count + '</td></tr>';
+  });
+  rows.push('<tr class="sum-row"><td class="agentcell sum">TOTAL</td><td class="num">' + grand + '</td></tr>');
+  const table = '<div class="dtw"><table><thead><tr><th>Agent</th><th>Count</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+  return '<div class="' + colourClass + '">' + title + table + '</div>';
+}
+
+function rSummary(r) {
+  // Compute totals
+  var totalCalls = r.callCount.reduce(function(s,d){ return s + (d.totalCalls||0); }, 0);
+  var totalCallDurSecs = r.callCount.reduce(function(s,d){ return s + (d._inSecs||0) + (d._outSecs||0) + (d._vmSecs||0); }, 0);
+  var totalTickets = r.ticketCount.reduce(function(s,d){ return s + (d.ticketCount||0); }, 0);
+  var totalMatrackActivity = r.matrack.reduce(function(s,d){ return s + (d.total||0); }, 0);
+  var totalFFReview = r.ffReview.reduce(function(s,d){ return s + (d.count||0); }, 0);
+  var totalMatrackReview = r.matrackReview.reduce(function(s,d){ return s + (d.count||0); }, 0);
+  var totalCallReview = r.callReview.reduce(function(s,d){ return s + (d.count||0); }, 0);
+
+  var totalSideTasks = r.workDivision.length;
+
+  var summaryItems = [
+    { label:'Total Calls',              value: totalCalls,           sub: 'Duration: ' + secsToHMS(totalCallDurSecs), colour:'#E65100' },
+    { label:'Total Tickets',            value: totalTickets,         sub: '',          colour:'#00695C' },
+    { label:'Total Matrack Activity',   value: totalMatrackActivity, sub: '',          colour:'#6A1B9A' },
+    { label:'Total FF Review',          value: totalFFReview,        sub: '',          colour:'#283593' },
+    { label:'Total Matrack Review',     value: totalMatrackReview,   sub: '',          colour:'#004D40' },
+    { label:'Total Call Review',        value: totalCallReview,      sub: '',          colour:'#880E4F' },
+    { label:'Total Side Tasks',         value: totalSideTasks,       sub: '',          colour:'#37474F' },
+  ];
+
+  var cards = summaryItems.map(function(item) {
+    return '<div style="background:'+item.colour+';border-radius:6px;padding:12px 16px;color:#fff;min-width:120px;flex:1">' +
+      '<div style="font-size:12px;font-weight:600;opacity:.85;margin-bottom:4px;letter-spacing:.2px">'+item.label+'</div>' +
+      '<div style="font-size:28px;font-weight:800;line-height:1">'+item.value+'</div>' +
+      (item.sub ? '<div style="font-size:11px;opacity:.75;margin-top:4px">'+item.sub+'</div>' : '') +
+      '</div>';
+  }).join('');
+
+  var header = '<div style="margin-bottom:12px">' +
+    '<div style="font-size:18px;font-weight:800;color:#1A2332;margin-bottom:4px">Daily Report Summary</div>' +
+    '<div style="font-size:13px;color:#6B7C93">'+r.dateRange.start+' &rarr; '+r.dateRange.end+'</div>' +
+    '</div>';
+
+  var grid = '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">'+cards+'</div>';
+
+  // ── AI-style narrative summary ─────────────────────────────
+  var insights = [];
+
+  // Call insights
+  if (r.callCount.length) {
+    var topOut  = r.callCount.reduce(function(b,d){ return d.outbound>b.outbound?d:b; }, r.callCount[0]);
+    var topIn   = r.callCount.reduce(function(b,d){ return d.inbound>b.inbound?d:b; }, r.callCount[0]);
+    var topTot  = r.callCount.reduce(function(b,d){ return d.totalCalls>b.totalCalls?d:b; }, r.callCount[0]);
+    var zeroIn  = r.callCount.filter(function(d){ return d.inbound===0 && d.totalCalls>0; });
+    var zeroOut = r.callCount.filter(function(d){ return d.outbound===0 && d.totalCalls>0; });
+    var callLine = '<strong>' + escHtml(topTot.agent) + '</strong> had the highest total calls (' + topTot.totalCalls + '). ';
+    callLine += '<strong>' + escHtml(topOut.agent) + '</strong> led in outbound calls (' + topOut.outbound + ') and ';
+    callLine += '<strong>' + escHtml(topIn.agent) + '</strong> had the most inbound calls (' + topIn.inbound + ').';
+    if (zeroIn.length) callLine += ' ' + zeroIn.map(function(d){ return '<strong>'+escHtml(d.agent)+'</strong>'; }).join(', ') + ' had zero inbound calls, suggesting a predominantly outbound/ticket-focused day.';
+    insights.push(callLine);
+  }
+
+  // Ticket insights
+  if (r.ticketCount.length) {
+    var topTkt = r.ticketCount.reduce(function(b,d){ return (d.ticketCount||0)>(b.ticketCount||0)?d:b; }, r.ticketCount[0]);
+    var shared = r.ticketCount.filter(function(d){ return d.ticketCount===topTkt.ticketCount && d.ticketCount>0; });
+    var names  = shared.map(function(d){ return '<strong>'+escHtml(d.agent)+'</strong>'; }).join(' and ');
+    insights.push(names + ' led in ticket count with ' + topTkt.ticketCount + ' ticket' + (topTkt.ticketCount!==1?'s':'') + '.');
+  }
+
+  // Matrack insights
+  if (r.matrack.length) {
+    var topMat = r.matrack.reduce(function(b,d){ return d.total>b.total?d:b; }, r.matrack[0]);
+    var others = r.matrack.filter(function(d){ return d.agent!==topMat.agent; });
+    var otherAvg = others.length ? Math.round(others.reduce(function(s,d){ return s+d.total; },0)/others.length) : 0;
+    var matLine = '<strong>' + escHtml(topMat.agent) + '</strong> topped Matrack activity (' + topMat.total + ')';
+    if (otherAvg > 0 && topMat.total > otherAvg) matLine += ' vs an average of ' + otherAvg + ' for others';
+    insights.push(matLine + '.');
+  }
+
+  // Review uniformity insights
+  function reviewInsight(arr, label) {
+    if (!arr || !arr.length) return '';
+    var counts = arr.map(function(d){ return d.count; });
+    var mn = Math.min.apply(null,counts), mx = Math.max.apply(null,counts);
+    var top = arr.reduce(function(b,d){ return d.count>b.count?d:b; }, arr[0]);
+    if (mn===mx && mn>0) {
+      return 'All agents completed exactly <strong>' + mn + '</strong> ' + label + ' reviews — suggesting these were structured/assigned tasks.';
+    } else {
+      return '<strong>' + escHtml(top.agent) + '</strong> led in ' + label + ' reviews with <strong>' + top.count + '</strong>.';
+    }
+  }
+  var ffIns  = reviewInsight(r.ffReview,      'FF ticket');
+  var matIns = reviewInsight(r.matrackReview, 'Matrack ticket');
+  var calIns = reviewInsight(r.callReview,    'call');
+  if (ffIns || matIns || calIns) {
+    var revParts = [ffIns, matIns, calIns].filter(Boolean);
+    insights.push('Review counts: ' + revParts.join(' '));
+  }
+
+  var bulletItems = insights.map(function(line) {
+    return '<li style="margin-bottom:8px;line-height:1.7">' + line + '</li>';
+  }).join('');
+
+  var narrative = insights.length
+    ? '<div style="margin-top:20px;background:#F8FAFF;border:1px solid #D0DCF0;border-radius:8px;padding:18px 20px">' +
+      '<div style="font-size:16px;font-weight:700;color:#1A2332;margin-bottom:12px">Performance Highlights</div>' +
+      '<ul style="margin:0;padding-left:18px;font-size:14px;color:#2A3A4A">' + bulletItems + '</ul>' +
+      '</div>'
+    : '';
+
+  // ── Top Performer Per Task cards ──────────────────────────────
+  var topCards = [];
+
+  // Task 1 – Calls
+  if (r.callCount.length) {
+    var topCall = r.callCount.reduce(function(b,d){ return d.totalCalls>b.totalCalls?d:b; }, r.callCount[0]);
+    var callAvg = Math.round(r.callCount.reduce(function(s,d){ return s+d.totalCalls; },0) / r.callCount.length);
+    topCards.push({
+      task:'Task 1 – Calls', agent: topCall.agent,
+      stat: topCall.totalCalls + ' calls · ' + topCall.totalDur,
+      detail: topCall.inbound + ' inbound · ' + topCall.outbound + ' outbound',
+      note: topCall.totalCalls > callAvg ? '+' + (topCall.totalCalls - callAvg) + ' above team avg' : 'Team leader',
+      color: '#E65100'
+    });
+  }
+
+  // Task 2 – Tickets
+  if (r.ticketCount.length) {
+    var topTkt2 = r.ticketCount.reduce(function(b,d){ return (d.ticketCount||0)>(b.ticketCount||0)?d:b; }, r.ticketCount[0]);
+    topCards.push({
+      task:'Task 2 – Tickets', agent: topTkt2.agent,
+      stat: topTkt2.ticketCount + ' tickets handled',
+      detail: '',
+      note: 'Highest count on team',
+      color: '#00695C'
+    });
+  }
+
+  // Task 3 – Matrack Activity
+  if (r.matrack.length) {
+    var topMat2 = r.matrack.reduce(function(b,d){ return d.total>b.total?d:b; }, r.matrack[0]);
+    var matAvg  = Math.round(r.matrack.reduce(function(s,d){ return s+d.total; },0) / r.matrack.length);
+    topCards.push({
+      task:'Task 3 – Matrack Activity', agent: topMat2.agent,
+      stat: topMat2.total + ' activities',
+      detail: '',
+      note: topMat2.total > matAvg ? '+' + (topMat2.total - matAvg) + ' above all peers' : 'Team leader',
+      color: '#6A1B9A'
+    });
+  }
+
+  // Task 8 – Work Division (most tasks assigned)
+  if (r.workDivision.length) {
+    var agentTaskCount = {};
+    r.workDivision.forEach(function(d) {
+      d.agents.split(',').forEach(function(a) {
+        var name = a.trim();
+        if (name) agentTaskCount[name] = (agentTaskCount[name]||0) + 1;
+      });
+    });
+    var topWD = Object.keys(agentTaskCount).reduce(function(b, k) {
+      return agentTaskCount[k] > (agentTaskCount[b]||0) ? k : b;
+    }, Object.keys(agentTaskCount)[0]);
+    if (topWD) {
+      var wdTasks = r.workDivision.filter(function(d){ return d.agents.indexOf(topWD)>=0; });
+      var taskNames = wdTasks.slice(0,2).map(function(d){ return d.task; }).join(', ') + (wdTasks.length>2?' +more':'');
+      topCards.push({
+        task:'Task 8 – Side Tasks', agent: topWD,
+        stat: agentTaskCount[topWD] + ' tasks assigned',
+        detail: taskNames,
+        note: 'Most tasks assigned',
+        color: '#37474F'
+      });
+    }
+  }
+
+  var topSection = '';
+  if (topCards.length) {
+    var cardHtml = topCards.map(function(c) {
+      return '<div style="flex:1;min-width:200px;max-width:240px;background:#fff;border:1px solid #E0E7EF;border-radius:10px;padding:16px 18px;box-shadow:0 2px 8px rgba(0,0,0,.06);box-sizing:border-box">' +
+        '<div style="font-size:11px;font-weight:600;color:' + c.color + ';text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">' +
+        '&#9733; ' + c.task + '</div>' +
+        '<div style="font-size:22px;font-weight:800;color:#1A2332;margin-bottom:6px">' + escHtml(c.agent) + '</div>' +
+        '<div style="font-size:13px;color:#444;margin-bottom:5px">' + c.stat + '</div>' +
+        (c.detail ? '<div style="font-size:11px;color:#888;margin-bottom:5px">' + escHtml(c.detail) + '</div>' : '') +
+        '<div style="font-size:11px;color:' + c.color + ';font-weight:600;margin-top:6px">' + c.note + '</div>' +
+        '</div>';
+    }).join('');
+    topSection =
+      '<div style="margin-top:24px;overflow:visible;padding-bottom:16px">' +
+      '<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#6B7C93;margin-bottom:10px">Top Performer Per Task</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;padding-bottom:8px">' + cardHtml + '</div>' +
+      '</div>';
+  }
+
+  return '<div style="padding:4px;overflow:visible">' + header + grid + topSection + narrative + '</div>';
+}
+
+function rPostShipment(data) {
+  var colour = '#1A237E';
+  var title = '<div class="task-title" style="color:' + colour + '">Task 11 – Post Shipment Calls <span class="tbadge" style="background:#E8EAF6;color:' + colour + '">' + data.length + ' entries</span></div>';
+  if (!data.length) return '<div style="border:1px solid #C5CAE9;border-radius:6px;padding:14px">' + title + '<div class="no-data">Post Shipment Calls sheet not found or empty. Select the sheet from the dropdown in Section 3.</div></div>';
+
+  var rows = data.map(function(d) {
+    return '<tr>' +
+      '<td class="num" style="color:#333">' + escHtml(d.slNo) + '</td>' +
+      '<td class="agentcell">' + escHtml(d.agent) + '</td>' +
+      '<td class="tagcell">' + escHtml(d.orderType) + '</td>' +
+      '<td class="tagcell">' + escHtml(d.callDetails) + '</td>' +
+      '</tr>';
+  });
+  var table = '<div class="dtw"><table><thead><tr style="background:' + colour + '">' +
+    '<th style="color:#fff">SL No</th><th style="color:#fff">Agent</th>' +
+    '<th style="color:#fff">Order Type</th><th style="color:#fff">Call Details</th>' +
+    '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+
+  // Summary calculations
+  var total = data.length;
+  var vm = data.filter(function(d){ return /vm|voicemail|voice mail/i.test(d.callDetails); }).length;
+  var attended = total - vm;
+
+  // Per-agent breakdown
+  var agentMap = {};
+  data.forEach(function(d) {
+    var a = d.agent || 'Unknown';
+    if (!agentMap[a]) agentMap[a] = {total:0, attended:0, vm:0};
+    agentMap[a].total++;
+    if (/vm|voicemail|voice mail/i.test(d.callDetails)) agentMap[a].vm++;
+    else agentMap[a].attended++;
+  });
+
+  // Summary cards
+  var cards = [
+    {label:'Total Calls Handled', value:total, color:'#1A237E', light:'#E8EAF6'},
+    {label:'Calls Attended', value:attended, color:'#00695C', light:'#E0F2F1'},
+    {label:'Voicemail (VM)', value:vm, color:'#880E4F', light:'#FCE4EC'}
+  ].map(function(c) {
+    return '<div style="flex:1;background:' + c.light + ';border:1px solid ' + c.color + ';border-radius:8px;padding:14px 18px;text-align:center">' +
+      '<div style="font-size:12px;color:' + c.color + ';font-weight:600;margin-bottom:6px">' + c.label + '</div>' +
+      '<div style="font-size:32px;font-weight:800;color:' + c.color + '">' + c.value + '</div>' +
+      '</div>';
+  }).join('');
+
+  var summaryCards = '<div style="display:flex;gap:12px;margin-top:18px;margin-bottom:18px">' + cards + '</div>';
+
+  // Per-agent table
+  var agentRows = Object.keys(agentMap).map(function(agent) {
+    var d = agentMap[agent];
+    return '<tr><td class="agentcell">' + escHtml(agent) + '</td>' +
+      '<td class="num" style="color:#1A237E">' + d.total + '</td>' +
+      '<td class="num" style="color:#00695C">' + d.attended + '</td>' +
+      '<td class="num" style="color:#880E4F">' + d.vm + '</td></tr>';
+  });
+  var agentTable = '<div style="font-size:14px;font-weight:700;color:#1A237E;margin-bottom:8px">Calls per Agent</div>' +
+    '<div class="dtw"><table><thead><tr style="background:#1A237E">' +
+    '<th style="color:#fff">Agent</th><th style="color:#fff">Total Calls</th>' +
+    '<th style="color:#fff">Attended</th><th style="color:#fff">Voicemail</th>' +
+    '</tr></thead><tbody>' + agentRows.join('') + '</tbody></table></div>';
+
+  return '<div style="border:1px solid #C5CAE9;border-radius:6px;padding:14px">' +
+    title + table + summaryCards + agentTable + '</div>';
+}
+
+
+function rFFReview(data)      { return makeReviewTable(data, 'c8', 'Task 4 – FF Review Count'); }
+function rMatrackReview(data) { return makeReviewTable(data, 'c7', 'Task 5 – Matrack Review Count'); }
+function rCallReview(data)    { return makeReviewTable(data, 'c9', 'Task 7 – Call Review Count'); }
+function rReviewCounts(m, f, c) { return rMatrackReview(m) + rFFReview(f) + rCallReview(c); }
+
+
+function renderReport(r) {
+  document.getElementById('welcomeState').style.display = 'none';
+  document.getElementById('reportArea').classList.add('show');
+  document.getElementById('dlWrap').classList.add('show');
+  document.getElementById('reportDR').textContent = `${r.dateRange.start}  →  ${r.dateRange.end}`;
+  document.getElementById('agentCountLabel').textContent =
+    r.agents.length ? `${r.agents.length} agents in scope` : 'All agents';
+
+  const tasks = [
+    { label:'Summary',                  html: rSummary(r) },
+    { label:'Task 1 · Call Count',      html: rCallCount(r.callCount) },
+    { label:'Task 2 · Ticket Count',    html: rTicketCount(r.ticketCount) },
+    { label:'Task 3 · Matrack',         html: rMatrack(r.matrack) },
+    { label:'Task 4 · FF Review',       html: rFFReview(r.ffReview) },
+    { label:'Task 5 · Matrack Review',  html: rMatrackReview(r.matrackReview) },
+    { label:'Task 7 · Call Review',     html: rCallReview(r.callReview) },
+    { label:'Task 8 · Work Division',   html: rWorkDiv(r.workDivision) },
+    { label:'Task 9 · Ticket Errors',   html: rErrors(r.ticketErrors) },
+    { label:'Task 10 · Feedback',       html: rFeedback(r.otherFeedback) },
+    { label:'Task 11 · Post Shipment',   html: rPostShipment(r.postShipment) }
+  ];
+
+  const tabBar = document.getElementById('tabBar');
+  const tabContent = document.getElementById('tabContent');
+  tabBar.innerHTML = ''; tabContent.innerHTML = '';
+
+  tasks.forEach((t, i) => {
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (i===0?' active':'');
+    tab.textContent = t.label;
+    tab.onclick = (function(idx){ return function() {
+      document.querySelectorAll('.tab').forEach(function(x,j){ x.classList.toggle('active',idx===j); });
+      document.querySelectorAll('.tab-pane').forEach(function(x,j){ x.classList.toggle('active',idx===j); });
+
+    }; })(i);
+    tabBar.appendChild(tab);
+    const pane = document.createElement('div');
+    pane.className = 'tab-pane' + (i===0?' active':'');
+    pane.innerHTML = t.html;
+    tabContent.appendChild(pane);
+    // If this is Task 1 (call count tab), directly render SVG into the container
+    if (i === 1 && window._pendingCallChartData) {
+      var svgEl = pane.querySelector('#callChartSVG');
+      if (svgEl) {
+        var parser = new DOMParser();
+        var svgStr = buildCallSVG(window._pendingCallChartData);
+        var doc2 = parser.parseFromString(svgStr, 'image/svg+xml');
+        var svgNode = doc2.documentElement;
+        svgEl.appendChild(svgNode);
+        window._pendingCallChartData = null;
+      }
+    }
+  });
+}
+
+function tbl(headers, rows, emptyMsg, colourClass) {
+  emptyMsg = emptyMsg || 'No data';
+  colourClass = colourClass || '';
+  if (!rows || rows.length===0) return '<div class="no-data">' + emptyMsg + '</div>';
+  const ths = headers.map(function(h){ return '<th>' + h + '</th>'; }).join('');
+  return '<div class="dtw ' + colourClass + '"><table><thead><tr>' + ths + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+}
+function td(v,cls=''){return `<td class="${cls}">${v??'—'}</td>`}
+function tdn(v){return `<td class="num">${v??0}</td>`}
+function tda(v){return `<td class="agentcell">${escHtml(v??'')}</td>`}
+function tdt(v){return `<td class="tagcell">${escHtml(String(v??''))}</td>`}
+
+
+function rCallCount(data) {
+  const title = '<div class="task-title">Task 1 – Call Count Summary <span class="tbadge">' + data.length + ' agents</span></div>';
+  if (!data.length) return '<div class="c1">' + title + '<div class="no-data">No call count data in the selected date range.</div></div>';
+  const tot = {inbound:0,inSecs:0,outbound:0,outSecs:0,voicemail:0,vmSecs:0,totalCalls:0};
+  const rows = data.map(function(d) {
+    tot.inbound+=d.inbound; tot.inSecs+=d._inSecs;
+    tot.outbound+=d.outbound; tot.outSecs+=d._outSecs;
+    tot.voicemail+=d.voicemail; tot.vmSecs+=d._vmSecs;
+    tot.totalCalls+=d.totalCalls;
+    return '<tr><td class="agentcell">' + escHtml(d.agent) + '</td>' +
+      '<td class="num">' + d.inbound + '</td><td class="dur">' + d.inboundDur + '</td>' +
+      '<td class="num">' + d.outbound + '</td><td class="dur">' + d.outboundDur + '</td>' +
+      '<td class="num">' + d.voicemail + '</td><td class="dur">' + d.voicemailDur + '</td>' +
+      '<td class="num">' + d.totalCalls + '</td><td class="dur">' + d.totalDur + '</td></tr>';
+  });
+  rows.push('<tr class="sum-row"><td class="agentcell sum">TOTAL</td>' +
+    '<td class="num">' + tot.inbound + '</td><td class="dur">' + secsToHMS(tot.inSecs) + '</td>' +
+    '<td class="num">' + tot.outbound + '</td><td class="dur">' + secsToHMS(tot.outSecs) + '</td>' +
+    '<td class="num">' + tot.voicemail + '</td><td class="dur">' + secsToHMS(tot.vmSecs) + '</td>' +
+    '<td class="num">' + tot.totalCalls + '</td><td class="dur">' + secsToHMS(tot.inSecs+tot.outSecs+tot.vmSecs) + '</td></tr>');
+  const hint = '<div class="hint">Duration shown as HH:MM:SS · Total = Inbound + Outbound + Voicemail</div>';
+  const table = '<div class="dtw"><table><thead><tr><th>Agent</th><th>Inbound</th><th>In Duration</th><th>Outbound</th><th>Out Duration</th><th>Voicemail</th><th>VM Duration</th><th>Total Calls</th><th>Total Duration</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+
+  // Store data globally for chart rendering after DOM insert
+  window._pendingCallChartData = data;
+  return '<div class="c1">' + title + hint + table +
+    '<div id="callChartContainer" style="margin-top:22px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:18px 16px">' +
+    '<div style="font-size:15px;font-weight:700;color:#1A2332;margin-bottom:10px">Call Count Summary by Agent</div>' +
+    '<div id="callChartSVG"></div>' +
+    '</div>' +
+    '</div>';
+}
+function rTicketCount(data) {
+  const title = '<div class="task-title">Task 2 – Ticket Count Summary <span class="tbadge">' + data.length + ' agents</span></div>';
+  if (!data.length) return '<div class="c2">' + title + '<div class="no-data">Ticket count sheet not found.</div></div>';
+  let grandTotal = 0;
+  const rows = data.map(function(d) {
+    grandTotal += (d.ticketCount || 0);
+    return '<tr><td class="agentcell">' + escHtml(d.agent) + '</td><td class="num">' + d.ticketCount + '</td></tr>';
+  });
+  rows.push('<tr class="sum-row"><td class="agentcell sum">TOTAL</td><td class="num">' + grandTotal + '</td></tr>');
+  const table = '<div class="dtw"><table><thead><tr><th>Agent</th><th>Total Tickets</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+
+  var highest = data.reduce(function(best,d){ return (d.ticketCount||0)>(best.ticketCount||0)?d:best; }, data[0]);
+  var shared  = data.filter(function(d){ return d.ticketCount===highest.ticketCount && d.ticketCount>0; });
+  var note = '';
+  if (highest && highest.ticketCount > 0) {
+    var names = shared.map(function(d){ return '<strong>'+escHtml(d.agent)+'</strong>'; }).join(' and ');
+    var verb  = shared.length > 1
+      ? 'had the highest ticket count with <strong>'+highest.ticketCount+'</strong> tickets each.'
+      : 'had the highest ticket count with <strong>'+highest.ticketCount+'</strong> tickets.';
+    note = '<div style="margin-top:12px;font-size:14px;color:#00695C;background:#E8F5E9;border-left:4px solid #00695C;padding:10px 14px;border-radius:4px">🏆 ' + names + ' ' + verb + '</div>';
+  }
+
+  return '<div class="c2">' + title + table + note + '</div>';
+}
+
+
+function rMatrack(data) {
+  const title = '<div class="task-title">Task 3 – Matrack Activity Summary <span class="tbadge">' + data.length + ' agents</span></div>';
+  if (!data.length) return '<div class="c3">' + title + '<div class="no-data">Matrack activity sheet not found or no data.</div></div>';
+  let grand = 0;
+  const rows = data.map(function(d) {
+    grand += d.total;
+    return '<tr><td class="agentcell">' + escHtml(d.agent) + '</td><td class="num">' + d.total + '</td></tr>';
+  });
+  rows.push('<tr class="sum-row"><td class="agentcell sum">TOTAL</td><td class="num">' + grand + '</td></tr>');
+  const table = '<div class="dtw"><table><thead><tr><th>Agent</th><th>Total Matrack Activity Count</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+  return '<div class="c3">' + title + table + '</div>';
+}
+function rWorkDiv(data) {
+  const title = '<div class="task-title">Task 8 – Work Division <span class="tbadge">' + data.length + ' tasks</span></div>';
+  if (!data.length) return '<div class="c4">' + title + '<div class="no-data">Work division sheet not found or empty.</div></div>';
+  const rows = data.map(function(d) {
+    return '<tr><td class="tagcell">' + escHtml(d.task) + '</td><td class="tagcell">' + escHtml(d.agents) + '</td></tr>';
+  });
+  const table = '<div class="dtw"><table><thead><tr><th>Task Name</th><th>Assigned Agent(s)</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+  return '<div class="c4">' + title + table + '</div>';
+}
+
+function rErrors(data) {
+  const title = '<div class="task-title">Task 9 – Daily Ticket Errors <span class="tbadge">' + data.length + ' entries</span></div>';
+  if (!data.length) return '<div class="c5">' + title + '<div class="no-data">No ticket errors recorded.</div></div>';
+  const rows = data.map(function(d) {
+    return '<tr>' +
+      '<td class="num" style="white-space:nowrap">' + escHtml(d.ticket) + '</td>' +
+      '<td class="agentcell">' + escHtml(d.agent) + '</td>' +
+      '<td class="tagcell">' + escHtml(d.error) + '</td>' +
+      '<td class="tagcell">' + escHtml(d.action) + '</td>' +
+      '</tr>';
+  });
+  const table = '<div class="dtw"><table><thead><tr>' +
+    '<th>Ticket No</th><th>Agent</th><th>Error Made</th><th>Action Taken</th>' +
+    '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+  return '<div class="c5">' + title + table + '</div>';
+}
+
+
+function rFeedback(data) {
+  const title = '<div class="task-title">Task 10 – Other Feedback <span class="tbadge">' + data.length + ' items</span></div>';
+  if (!data.length) return '<div class="c6">' + title + '<div class="no-data">No feedback entries found.</div></div>';
+  const rows = data.map(function(d) {
+    return '<tr><td class="num" style="vertical-align:top">' + escHtml(d.num) + '</td>' +
+      '<td class="tagcell" style="white-space:pre-wrap;line-height:1.7">' + escHtml(d.text) + '</td></tr>';
+  });
+  const table = '<div class="dtw"><table><thead><tr><th>Item #</th><th>Details</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+  return '<div class="c6">' + title + table + '</div>';
+}
+
+// ═══════════════════════════════════════════
+// DOWNLOAD
+// ═══════════════════════════════════════════
+// ── Build a flat 2D array for both Excel & PDF ──────────────────────
+function downloadExcel() {
+  if (!reportData) return;
+  const r = reportData;
+  const dr = r.dateRange.start + ' to ' + r.dateRange.end;
+  const wb = XLSX.utils.book_new();
+  const ws = {};
+  let row = 0; // 0-indexed
+
+  // Colour palette (RGB hex, no #)
+  const COLORS = {
+    c1: { hdr:'E65100', hdrLight:'FFF3E0', tot:'FFCCAA' },
+    c2: { hdr:'00695C', hdrLight:'DDFAF5', tot:'C0EDE6' },
+    c3: { hdr:'6A1B9A', hdrLight:'F3E5F5', tot:'E0C8F0' },
+    c4: { hdr:'BF360C', hdrLight:'FBE9E7', tot:'FFCFC5' },
+    c5: { hdr:'1B5E20', hdrLight:'E8F5E9', tot:'C5E8C8' },
+    c6: { hdr:'880E4F', hdrLight:'FCE4EC', tot:'F5C0D5' },
+    c7: { hdr:'004D40', hdrLight:'E0F2F1', tot:'B2DFDB' },
+    c8: { hdr:'283593', hdrLight:'E8EAF6', tot:'C5CAE9' },
+    c9: { hdr:'E65100', hdrLight:'FFF3E0', tot:'FFCCAA' },
+  };
+
+  function setCell(r, c, val, style) {
+    const addr = XLSX.utils.encode_cell({r:r, c:c});
+    ws[addr] = { v: val, t: typeof val === 'number' ? 'n' : 's', s: style || {} };
+  }
+
+  function titleStyle(rgb) {
+    return { font:{bold:true, sz:13, color:{rgb:'FFFFFF'}}, fill:{patternType:'solid',fgColor:{rgb:rgb}},
+             alignment:{vertical:'center',horizontal:'left'} };
+  }
+  function hdrStyle(rgb) {
+    return { font:{bold:true, sz:11, color:{rgb:'FFFFFF'}}, fill:{patternType:'solid',fgColor:{rgb:rgb}},
+             alignment:{vertical:'center',horizontal:'center'}, border:{bottom:{style:'medium',color:{rgb:'FFFFFF'}}} };
+  }
+  function dataStyle(bold) {
+    return { font:{sz:11, bold:!!bold}, alignment:{vertical:'center',wrapText:true} };
+  }
+  function totStyle(rgb) {
+    return { font:{bold:true, sz:11, color:{rgb:rgb}}, fill:{patternType:'solid',fgColor:{rgb:'F5F5F5'}},
+             border:{top:{style:'medium',color:{rgb:rgb}}}, alignment:{vertical:'center'} };
+  }
+  function numStyle(bold) {
+    return { font:{sz:11, bold:!!bold}, alignment:{horizontal:'right',vertical:'center'} };
+  }
+  function agentStyle(bold) {
+    return { font:{sz:11, bold:!!bold}, alignment:{vertical:'center'} };
+  }
+
+  // Report header
+  setCell(row,0,'IST Team Daily Agents Report', {font:{bold:true,sz:16}, alignment:{horizontal:'left'}});
+  row++;
+  setCell(row,0,'Date Range: ' + dr, {font:{sz:12,italic:true}, fill:{patternType:'solid',fgColor:{rgb:'EEF4FF'}}});
+  row++;
+  setCell(row,0,'Generated: ' + new Date().toLocaleString('en-IN'), {font:{sz:10,italic:true,color:{rgb:'888888'}}});
+  row += 2;
+
+  function writeTask(label, color, headers, dataRows, totalsRow) {
+    const C = COLORS[color];
+    const ncols = headers.length;
+    // Section title spanning all columns
+    setCell(row, 0, label, titleStyle(C.hdr));
+    for (let c=1; c<ncols; c++) setCell(row, c, '', {fill:{patternType:'solid',fgColor:{rgb:C.hdr}}});
+    ws['!merges'] = ws['!merges'] || [];
+    ws['!merges'].push({s:{r:row,c:0}, e:{r:row,c:ncols-1}});
+    row++;
+    // Header row
+    headers.forEach(function(h,c) { setCell(row, c, h, hdrStyle(C.hdr)); });
+    row++;
+    // Data rows
+    dataRows.forEach(function(dr2) {
+      dr2.forEach(function(val, c) {
+        const isNum = typeof val === 'number';
+        const isAgent = c === 0;
+        const style = isAgent ? agentStyle(false) : (isNum ? numStyle(false) : dataStyle(false));
+        setCell(row, c, val, style);
+      });
+      row++;
+    });
+    // Totals row
+    if (totalsRow) {
+      totalsRow.forEach(function(val, c) {
+        const isNum = typeof val === 'number';
+        const style = c===0 ? agentStyle(true) : (isNum ? numStyle(true) : dataStyle(true));
+        style.fill = {patternType:'solid',fgColor:{rgb:C.tot}};
+        style.font = Object.assign(style.font||{}, {bold:true, color:{rgb:C.hdr}});
+        setCell(row, c, val, style);
+      });
+      row++;
+    }
+    row++; // blank gap
+  }
+
+  // Task 1 – Call Count
+  const t1tot = {inbound:0,inSecs:0,outbound:0,outSecs:0,voicemail:0,vmSecs:0,totalCalls:0};
+  const t1rows = r.callCount.map(function(d) {
+    t1tot.inbound+=d.inbound; t1tot.inSecs+=d._inSecs;
+    t1tot.outbound+=d.outbound; t1tot.outSecs+=d._outSecs;
+    t1tot.voicemail+=d.voicemail; t1tot.vmSecs+=d._vmSecs;
+    t1tot.totalCalls+=d.totalCalls;
+    return [d.agent, d.inbound, d.inboundDur, d.outbound, d.outboundDur, d.voicemail, d.voicemailDur, d.totalCalls, d.totalDur];
+  });
+  writeTask('TASK 1 – CALL COUNT SUMMARY','c1',
+    ['Agent','Inbound','Inbound Duration','Outbound','Outbound Duration','Voicemail','VM Duration','Total','Total Duration'],
+    t1rows,
+    r.callCount.length ? ['TOTAL', t1tot.inbound, secsToHMS(t1tot.inSecs), t1tot.outbound, secsToHMS(t1tot.outSecs), t1tot.voicemail, secsToHMS(t1tot.vmSecs), t1tot.totalCalls, secsToHMS(t1tot.inSecs+t1tot.outSecs+t1tot.vmSecs)] : null
+  );
+
+  // Task 2 – Ticket Count
+  let t2total = 0;
+  const t2rows = r.ticketCount.map(function(d) { t2total += (d.ticketCount||0); return [d.agent, d.ticketCount]; });
+  writeTask('TASK 2 – TICKET COUNT SUMMARY','c2',
+    ['Agent','Total Tickets'],
+    t2rows,
+    r.ticketCount.length ? ['TOTAL', t2total] : null
+  );
+
+  // Task 3 – Matrack
+  let t3total = 0;
+  const t3rows = r.matrack.map(function(d) { t3total+=d.total; return [d.agent, d.total]; });
+  writeTask('TASK 3 – MATRACK ACTIVITY SUMMARY','c3',
+    ['Agent','Total Matrack Activity Count'], t3rows,
+    r.matrack.length ? ['TOTAL', t3total] : null
+  );
+
+  // Task 8 – Work Division
+  writeTask('TASK 4 – WORK DIVISION','c4',
+    ['Task Name','Assigned Agent(s)'],
+    r.workDivision.map(function(d){ return [d.task, d.agents]; })
+  );
+
+  // Task 5 – Ticket Errors
+  writeTask('TASK 5 – DAILY TICKET ERRORS','c5',
+    ['Entry #','Ticket / URL','Agent','Error Description','Action Taken'],
+    r.ticketErrors.map(function(d){ return [d.num, d.ticket, d.agent, d.error, d.action]; })
+  );
+
+  // Task 10 – Other Feedback
+  writeTask('TASK 6 – OTHER FEEDBACK','c6',
+    ['Item #','Details'],
+    r.otherFeedback.map(function(d){ return [d.num, d.text]; })
+  );
+
+  // Set sheet range and column widths
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:row,c:8}});
+  ws['!cols'] = [{wch:28},{wch:12},{wch:16},{wch:12},{wch:16},{wch:12},{wch:16},{wch:14},{wch:18}];
+  ws['!rows'] = [];
+  for (let i=0;i<row;i++) ws['!rows'].push({hpt:20});
+
+  // Task 7 – Matrack Ticket Review
+  let xt7=0;
+  const xt7rows = r.matrackReview.map(function(d){ xt7+=d.count; return [d.agent, d.count]; });
+  writeTask('TASK 7 – MATRACK REVIEW COUNT','c7',['Agent','Review Count'],xt7rows, r.matrackReview.length?['TOTAL',xt7]:null);
+
+  // Task 8 – FF Ticket Review
+  let xt8=0;
+  const xt8rows = r.ffReview.map(function(d){ xt8+=d.count; return [d.agent, d.count]; });
+  writeTask('TASK 8 – FF REVIEW COUNT','c8',['Agent','Review Count'],xt8rows, r.ffReview.length?['TOTAL',xt8]:null);
+
+  // Task 9 – Call Review Count
+  let xt9=0;
+  const xt9rows = r.callReview.map(function(d){ xt9+=d.count; return [d.agent, d.count]; });
+  writeTask('TASK 9 – CALL REVIEW COUNT','c9',['Agent','Review Count'],xt9rows, r.callReview.length?['TOTAL',xt9]:null);
+
+  // Task 11 – Post Shipment Calls
+  if (r.postShipment && r.postShipment.length) {
+    writeTask('TASK 11 – POST SHIPMENT CALLS','c8',
+      ['SL No','Agent','Order Type','Call Details'],
+      r.postShipment.map(function(d){ return [d.slNo, d.agent, d.orderType, d.callDetails]; })
+    );
+  }
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Daily Report');
+  const fname = 'IST_Report_' + r.dateRange.start + '_to_' + r.dateRange.end + '.xlsx';
+  XLSX.writeFile(wb, fname, {cellStyles:true});
+  log('ok', 'Excel downloaded: ' + fname);
+}
+
+function downloadPDF() {
+  if (!reportData) return;
+  const r = reportData;
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({orientation:'landscape', unit:'mm', format:'a4'});
+  const dr = r.dateRange.start + '  to  ' + r.dateRange.end;
+  const pw = doc.internal.pageSize.getWidth();
+  const ph = doc.internal.pageSize.getHeight();
+  let y = 0;
+
+  // Per-task colours [R,G,B]
+  const TASK_COLORS = [
+    {hdr:[230,81,0],    light:[255,243,224], tot:[255,204,170]},  // c1 orange
+    {hdr:[0,105,92],    light:[221,250,245], tot:[192,237,230]},  // c2 teal
+    {hdr:[106,27,154],  light:[243,229,245], tot:[224,200,240]},  // c3 purple
+    {hdr:[218,165,32],  light:[255,250,200], tot:[255,215,0]},    // c4 amber/gold - FF Review
+    {hdr:[230,115,0],   light:[255,235,205], tot:[255,185,120]},  // c5 orange - Matrack Review  // c5 green
+    {hdr:[136,14,79],   light:[252,228,236], tot:[245,192,213]},  // c6 rose
+  ];
+
+  // Estimate height needed for a section: title(10) + header(10) + rows*8
+  function estimateH(rowCount) { return 10 + 10 + (rowCount * 8) + 10; }
+
+  function checkPage(need) {
+    if (y + need > ph - 12) { doc.addPage(); y = 14; }
+  }
+
+  // Check page with actual row count — moves ENTIRE section to new page if it won't fit
+  function checkPageForSection(rowCount) {
+    var needed = estimateH(rowCount);
+    checkPage(needed);
+  }
+
+  function sectionTitle(txt, tc) {
+    checkPage(16);
+    doc.setFillColor(tc.hdr[0], tc.hdr[1], tc.hdr[2]);
+    doc.roundedRect(25, y, pw-50, 8, 1.5, 1.5, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(9); doc.setFont('helvetica','bold');
+    doc.text(txt, 29, y+5.5);
+    doc.setTextColor(0,0,0);
+    y += 11;
+  }
+
+  function autoTbl(head, body, totRow, tc) {
+    if (!body.length && !totRow) { y+=3; return; }
+    const fullBody = totRow ? body.concat([totRow]) : body;
+    doc.autoTable({
+      startY: y,
+      margin: {left:25, right:25},
+      head: [head],
+      body: fullBody,
+      styles: {fontSize:8, cellPadding:2.5, font:'helvetica', textColor:[20,35,55], lineColor:[200,210,220], lineWidth:0.15},
+      headStyles: {
+        fillColor: tc.hdr,
+        textColor: [255,255,255],
+        fontStyle: 'bold',
+        fontSize: 8,
+        cellPadding: 3
+      },
+      showHead: 'everyPage',
+      alternateRowStyles: {fillColor: tc.light},
+      didParseCell: function(data) {
+        if (totRow && data.row.index === fullBody.length - 1) {
+          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.fillColor = tc.tot;
+          data.cell.styles.textColor = tc.hdr;
+        }
+      },
+    });
+    y = doc.lastAutoTable.finalY + 6;
+  }
+
+  // ── Report header ──
+  doc.setFillColor(15,35,70);
+  doc.rect(0, 0, pw, 22, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(14); doc.setFont('helvetica','bold');
+  doc.text('IST Team — Daily Agents Report', 10, 11);
+  doc.setFontSize(8); doc.setFont('helvetica','normal');
+  doc.text('Date Range: ' + dr, 10, 17);
+  doc.text('Generated: ' + new Date().toLocaleString('en-IN'), pw-10, 17, {align:'right'});
+  y = 28;
+
+  // ══════════════════════════════════════════════════════════
+  // COVER PAGE — matches browser layout exactly
+  // ══════════════════════════════════════════════════════════
+
+  // Report header bar
+  doc.setFillColor(15,35,70);
+  doc.rect(0, 0, pw, 22, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(14); doc.setFont('helvetica','bold');
+  doc.text('IST Team — Daily Agents Report', 10, 11);
+  doc.setFontSize(8); doc.setFont('helvetica','normal');
+  doc.text('Date Range: '+dr, 10, 17);
+  doc.text('Generated: '+new Date().toLocaleString('en-IN'), pw-10, 17, {align:'right'});
+  y = 28;
+
+  // ── OVERALL SUMMARY ─────────────────────────────────────────
+  doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.setTextColor(20,35,70);
+  doc.text('Overall Summary', 14, y);
+  y += 6;
+
+  var sumColors2 = [
+    [230,81,0],[0,105,92],[106,27,154],
+    [40,53,147],[0,77,64],[136,14,79],
+    [55,71,79]
+  ];
+  var sumLabels2 = ['Total Calls','Total Tickets','Total Matrack Activity',
+    'Total FF Review','Total Matrack Review','Total Call Review','Total Side Tasks'];
+  var totalCallDurSecs = r.callCount.reduce(function(s2,d){return s2+(d._inSecs||0)+(d._outSecs||0)+(d._vmSecs||0);},0);
+  var sumValues2 = [
+    r.callCount.reduce(function(s2,d){return s2+(d.totalCalls||0);},0),
+    r.ticketCount.reduce(function(s2,d){return s2+(d.ticketCount||0);},0),
+    r.matrack.reduce(function(s2,d){return s2+(d.total||0);},0),
+    r.ffReview.reduce(function(s2,d){return s2+(d.count||0);},0),
+    r.matrackReview.reduce(function(s2,d){return s2+(d.count||0);},0),
+    r.callReview.reduce(function(s2,d){return s2+(d.count||0);},0),
+    r.workDivision.length
+  ];
+
+  // 3-column grid, 2.5 rows
+  var cols3 = 3;
+  var cGap  = 4;
+  var cW    = (pw - 28 - cGap*(cols3-1)) / cols3;
+  var cH    = 20;
+  var cRY   = 2;
+
+  sumLabels2.forEach(function(label, i) {
+    var col = i % cols3;
+    var row = Math.floor(i / cols3);
+    var cx  = 14 + col*(cW+cGap);
+    var cy  = y + row*(cH+cGap);
+    var sc  = sumColors2[i];
+
+    doc.setFillColor(sc[0],sc[1],sc[2]);
+    doc.roundedRect(cx, cy, cW, cH, cRY, cRY, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(7); doc.setFont('helvetica','normal');
+    doc.text(label, cx+4, cy+6);
+    doc.setFontSize(13); doc.setFont('helvetica','bold');
+    doc.text(String(sumValues2[i]), cx+4, cy+15);
+    if (i===0 && totalCallDurSecs>0) {
+      doc.setFontSize(6); doc.setFont('helvetica','normal');
+      doc.text('Duration: '+secsToHMS(totalCallDurSecs), cx+4, cy+19.5);
+    }
+  });
+
+  var sumRows = Math.ceil(sumLabels2.length / cols3);
+  y += sumRows*(cH+cGap) + 6;
+
+  // ── TOP PERFORMER PER TASK ───────────────────────────────────
+  doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(100,115,130);
+  doc.text('TOP PERFORMER PER TASK', 14, y);
+  y += 5;
+
+  var topPerfData = [];
+  if (r.callCount.length) {
+    var tc = r.callCount.reduce(function(b,d){return d.totalCalls>b.totalCalls?d:b;},r.callCount[0]);
+    topPerfData.push({task:'Task 1 – Calls',agent:tc.agent,
+      stat:tc.totalCalls+' calls · '+tc.totalDur,
+      note:tc.inbound+' inbound · '+tc.outbound+' outbound',color:[230,81,0]});
+  }
+  if (r.ticketCount.length) {
+    var tt2 = r.ticketCount.reduce(function(b,d){return (d.ticketCount||0)>(b.ticketCount||0)?d:b;},r.ticketCount[0]);
+    topPerfData.push({task:'Task 2 – Tickets',agent:tt2.agent,
+      stat:tt2.ticketCount+' tickets handled',note:'Highest count on team',color:[0,105,92]});
+  }
+  if (r.matrack.length) {
+    var tm2 = r.matrack.reduce(function(b,d){return d.total>b.total?d:b;},r.matrack[0]);
+    var tmAvg2 = Math.round(r.matrack.reduce(function(s2,d){return s2+d.total;},0)/r.matrack.length);
+    topPerfData.push({task:'Task 3 – Matrack',agent:tm2.agent,
+      stat:tm2.total+' activities',
+      note:tm2.total>tmAvg2?'+'+(tm2.total-tmAvg2)+' above avg':'Team leader',color:[106,27,154]});
+  }
+  if (r.workDivision.length) {
+    var agTC2={};
+    r.workDivision.forEach(function(d){d.agents.split(',').forEach(function(a){var n=a.trim();if(n)agTC2[n]=(agTC2[n]||0)+1;});});
+    var topWDk2=Object.keys(agTC2).reduce(function(b,k){return agTC2[k]>(agTC2[b]||0)?k:b;},Object.keys(agTC2)[0]);
+    if(topWDk2) topPerfData.push({task:'Task 8 – Side Tasks',agent:topWDk2,
+      stat:agTC2[topWDk2]+' tasks assigned',note:'Most tasks assigned',color:[55,71,79]});
+  }
+
+  // Draw top performer cards — 3 per row, last row centred
+  var tpCols = 3;
+  var tpW = (pw - 20 - cGap*(tpCols-1)) / tpCols;
+  var tpH = 24;
+  var tpRows = Math.ceil(topPerfData.length / tpCols);
+
+  topPerfData.forEach(function(c, ci) {
+    var col2 = ci % tpCols;
+    var row2 = Math.floor(ci / tpCols);
+    var rowCount2 = (row2 === tpRows-1) ? (topPerfData.length % tpCols || tpCols) : tpCols;
+    var rowStartX = 14 + (tpCols - rowCount2) * (tpW + cGap) / 2;
+    var cx2 = rowStartX + col2*(tpW+cGap);
+    var cy2 = y + row2*(tpH+cGap);
+    var sc2 = c.color;
+
+    doc.setFillColor(250,251,255);
+    doc.setDrawColor(sc2[0],sc2[1],sc2[2]);
+    doc.setLineWidth(0.5);
+    doc.roundedRect(cx2, cy2, tpW, tpH, 2, 2, 'FD');
+
+    // Top colour bar
+    doc.setFillColor(sc2[0],sc2[1],sc2[2]);
+    doc.roundedRect(cx2, cy2, tpW, 4, 2, 2, 'F');
+    doc.rect(cx2, cy2+2, tpW, 2, 'F');
+
+    doc.setFontSize(5.5); doc.setFont('helvetica','bold');
+    doc.setTextColor(sc2[0],sc2[1],sc2[2]);
+    doc.text(c.task, cx2+3, cy2+8.5, {maxWidth:tpW-5});
+
+    doc.setFontSize(9); doc.setFont('helvetica','bold');
+    doc.setTextColor(15,30,55);
+    doc.text(c.agent, cx2+3, cy2+15.5, {maxWidth:tpW-5});
+
+    doc.setFontSize(6); doc.setFont('helvetica','normal');
+    doc.setTextColor(60,80,100);
+    doc.text(c.stat, cx2+3, cy2+19.5, {maxWidth:tpW-5});
+
+    doc.setFontSize(5.5); doc.setFont('helvetica','bold');
+    doc.setTextColor(sc2[0],sc2[1],sc2[2]);
+    doc.text(c.note, cx2+3, cy2+23, {maxWidth:tpW-5});
+  });
+
+  y += tpRows*(tpH+cGap) + 6;
+
+
+    // New page for detailed tasks
+  doc.addPage();
+  y = 14;
+
+  // Task 1 – Call Count
+  const t1c = TASK_COLORS[0];
+  const t1tot = {inbound:0,inSecs:0,outbound:0,outSecs:0,voicemail:0,vmSecs:0,totalCalls:0};
+  const t1b = r.callCount.map(function(d) {
+    t1tot.inbound+=d.inbound; t1tot.inSecs+=d._inSecs;
+    t1tot.outbound+=d.outbound; t1tot.outSecs+=d._outSecs;
+    t1tot.voicemail+=d.voicemail; t1tot.vmSecs+=d._vmSecs;
+    t1tot.totalCalls+=d.totalCalls;
+    return [d.agent,d.inbound,d.inboundDur,d.outbound,d.outboundDur,d.voicemail,d.voicemailDur,d.totalCalls,d.totalDur];
+  });
+  // Reserve space for table (rows*8) + chart (85mm) + title + header
+  checkPage((r.callCount.length + 2) * 8 + 55 + 20);
+  sectionTitle('TASK 1 – CALL COUNT SUMMARY', t1c);
+  autoTbl(['Agent','Inbound','In Dur','Outbound','Out Dur','Voicemail','VM Dur','Total','Total Dur'], t1b,
+    r.callCount.length?['TOTAL',t1tot.inbound,secsToHMS(t1tot.inSecs),t1tot.outbound,secsToHMS(t1tot.outSecs),t1tot.voicemail,secsToHMS(t1tot.vmSecs),t1tot.totalCalls,secsToHMS(t1tot.inSecs+t1tot.outSecs+t1tot.vmSecs)]:null, t1c);
+
+    // Task 2 – Ticket Count
+  const t2c = TASK_COLORS[1];
+  let pdf_t2=0;
+  const t2b=r.ticketCount.map(function(d){pdf_t2+=(d.ticketCount||0);return[d.agent,d.ticketCount];});
+  checkPageForSection(r.ticketCount.length + 1); sectionTitle('TASK 2 – TICKET COUNT SUMMARY', t2c);
+  autoTbl(['Agent','Total Tickets'],t2b,r.ticketCount.length?['TOTAL',pdf_t2]:null,t2c);
+  if (r.ticketCount.length) {
+    var tt_pdf = r.ticketCount.reduce(function(b,d){ return (d.ticketCount||0)>(b.ticketCount||0)?d:b; }, r.ticketCount[0]);
+    var tt_shared = r.ticketCount.filter(function(d){ return d.ticketCount===tt_pdf.ticketCount && d.ticketCount>0; });
+    if (tt_pdf && tt_pdf.ticketCount > 0) {
+      var tt_names = tt_shared.map(function(d){ return d.agent; }).join(' and ');
+      var tt_text = tt_names + ' had the highest ticket count with ' + tt_pdf.ticketCount + ' ticket' + (tt_pdf.ticketCount!==1?'s.':'.');
+      checkPage(14);
+      doc.setFillColor(232,245,233);
+      doc.roundedRect(25, y, pw-50, 10, 2, 2, 'F');
+      doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(0,105,92);
+      doc.text(tt_text, 29, y+6.5);
+      y += 14;
+    }
+  }
+
+  // Task 3 – Matrack Activity
+  const t3c = TASK_COLORS[2];
+  let pdf_t3=0;
+  const t3b=r.matrack.map(function(d){pdf_t3+=d.total;return[d.agent,d.total];});
+  checkPageForSection(r.matrack.length + 1); sectionTitle('TASK 3 – MATRACK ACTIVITY SUMMARY', t3c);
+  autoTbl(['Agent','Total Matrack Activity Count'],t3b,r.matrack.length?['TOTAL',pdf_t3]:null,t3c);
+
+  // Task 4 – FF Review Count
+  const t4c = TASK_COLORS[3];
+  let pdf_t4=0;
+  const t4b=r.ffReview.map(function(d){pdf_t4+=d.count;return[d.agent,d.count];});
+  if(r.ffReview.length){checkPageForSection(r.ffReview.length+1);sectionTitle('TASK 4 – FF REVIEW COUNT',t4c);autoTbl(['Agent','Count'],t4b,['TOTAL',pdf_t4],t4c);}
+
+  // Task 5 – Matrack Review Count
+  const t5c = TASK_COLORS[4];
+  let pdf_t5=0;
+  const t5b=r.matrackReview.map(function(d){pdf_t5+=d.count;return[d.agent,d.count];});
+  if(r.matrackReview.length){checkPageForSection(r.matrackReview.length+1);sectionTitle('TASK 5 – MATRACK REVIEW COUNT',t5c);autoTbl(['Agent','Count'],t5b,['TOTAL',pdf_t5],t5c);}
+
+  // Task 7 – Call Review Count
+  const t7c = TASK_COLORS[5];
+  let pdf_t7=0;
+  const t7b=r.callReview.map(function(d){pdf_t7+=d.count;return[d.agent,d.count];});
+  if(r.callReview.length){checkPageForSection(r.callReview.length+1);sectionTitle('TASK 7 – CALL REVIEW COUNT',t7c);autoTbl(['Agent','Count'],t7b,['TOTAL',pdf_t7],t7c);}
+
+  // Task 8 – Work Division
+  const t8c = {hdr:[80,80,80],light:[245,245,245],tot:[220,220,220]};
+  checkPageForSection(r.workDivision.length+1); sectionTitle('TASK 8 – WORK DIVISION',t8c);
+  autoTbl(['Task Name','Assigned Agent(s)'],r.workDivision.map(function(d){return[d.task,d.agents];}),null,t8c);
+
+  // Task 9 – Ticket Errors
+  const t9c = {hdr:[27,94,32],light:[232,245,233],tot:[197,232,200]};
+  if(r.ticketErrors.length){checkPageForSection(r.ticketErrors.length+1);sectionTitle('TASK 9 – DAILY TICKET ERRORS',t9c);
+    autoTbl(['Ticket No','Agent','Error Made','Action Taken'],r.ticketErrors.map(function(d){return[d.ticket,d.agent,d.error,d.action];}),null,t9c);}
+
+  // Task 10 – Other Feedback
+  const t10c = {hdr:[136,14,79],light:[252,228,236],tot:[245,192,213]};
+  if(r.otherFeedback.length){checkPageForSection(r.otherFeedback.length+1);sectionTitle('TASK 10 – OTHER FEEDBACK',t10c);
+    autoTbl(['Item #','Details'],r.otherFeedback.map(function(d){return[d.num,d.text];}),null,t10c);}
+
+  // ── Task 11: Post Shipment Calls ──
+  if (r.postShipment && r.postShipment.length) {
+    var t11c = {hdr:[26,35,126], light:[232,234,246], tot:[197,202,233]};
+    checkPage(40); sectionTitle('TASK 11 – POST SHIPMENT CALLS', t11c);
+    autoTbl(
+      ['SL No','Agent','Order Type','Call Details'],
+      r.postShipment.map(function(d){ return [d.slNo, d.agent, d.orderType, d.callDetails]; }),
+      null, t11c
+    );
+
+    // ── Post Shipment Summary ───────────────────────────────────
+    checkPage(50);
+
+    // Compute totals
+    var psTotal = r.postShipment.length;
+    var psVM = r.postShipment.filter(function(d){
+      return /vm|voicemail|voice mail/i.test(d.callDetails);
+    }).length;
+    var psAttended = psTotal - psVM;
+
+    // Per-agent counts
+    var psAgentMap = {};
+    r.postShipment.forEach(function(d) {
+      var a = d.agent || 'Unknown';
+      if (!psAgentMap[a]) psAgentMap[a] = {total:0, attended:0, vm:0};
+      psAgentMap[a].total++;
+      if (/vm|voicemail|voice mail/i.test(d.callDetails)) psAgentMap[a].vm++;
+      else psAgentMap[a].attended++;
+    });
+
+    // Summary heading
+    y += 4;
+    doc.setFillColor(26,35,126);
+    doc.roundedRect(25, y, pw-50, 7, 1.5, 1.5, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(8); doc.setFont('helvetica','bold');
+    doc.text('POST SHIPMENT CALLS SUMMARY', 29, y+4.8);
+    doc.setTextColor(0,0,0);
+    y += 10;
+
+    // Overall summary row
+    doc.setFillColor(232,234,246);
+    doc.roundedRect(25, y, pw-50, 22, 2, 2, 'F');
+    doc.setDrawColor(197,202,233); doc.setLineWidth(0.3);
+    doc.roundedRect(25, y, pw-50, 22, 2, 2, 'S');
+
+    var boxW = (pw-50)/3;
+    var summaryItems = [
+      {label:'Total Calls Handled', value: psTotal, color:[26,35,126]},
+      {label:'Calls Attended', value: psAttended, color:[0,105,92]},
+      {label:'Voicemail (VM)', value: psVM, color:[136,14,79]}
+    ];
+    summaryItems.forEach(function(item, si) {
+      var bx = 25 + si*boxW;
+      if (si > 0) {
+        doc.setDrawColor(197,202,233); doc.setLineWidth(0.3);
+        doc.line(bx, y+3, bx, y+19);
+      }
+      doc.setFontSize(7); doc.setFont('helvetica','normal'); doc.setTextColor(80,80,100);
+      doc.text(item.label, bx + boxW/2, y+8, {align:'center'});
+      doc.setFontSize(14); doc.setFont('helvetica','bold');
+      doc.setTextColor(item.color[0], item.color[1], item.color[2]);
+      doc.text(String(item.value), bx + boxW/2, y+18, {align:'center'});
+    });
+    doc.setTextColor(0,0,0);
+    y += 26;
+
+    // Per-agent breakdown table
+    var agentRows11 = Object.keys(psAgentMap).map(function(agent) {
+      var d = psAgentMap[agent];
+      return [agent, d.total, d.attended, d.vm];
+    });
+    if (agentRows11.length) {
+      doc.autoTable({
+        startY: y, margin:{left:25, right:25},
+        head:[['Agent','Total Calls','Attended','Voicemail']],
+        body: agentRows11,
+        styles:{fontSize:8, cellPadding:2.5, font:'helvetica', textColor:[20,35,55], lineColor:[197,202,233], lineWidth:0.2},
+        headStyles:{fillColor:[26,35,126], textColor:[255,255,255], fontStyle:'bold', fontSize:8},
+        alternateRowStyles:{fillColor:[232,234,246]},
+        showHead:'everyPage',
+      });
+      y = doc.lastAutoTable.finalY + 6;
+    }
+  }
+
+  const fname = 'IST_Report_' + r.dateRange.start + '_to_' + r.dateRange.end + '.pdf';
+  doc.save(fname);
+  log('ok', 'PDF downloaded: ' + fname);
+}
+
+// Default dates to today
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('startDate').value = today;
+document.getElementById('endDate').value = today;
+</script>
+</body>
+</html>  // Task 1 – Call Count
+  rows.push(title('TASK 1 – CALL COUNT SUMMARY'));
+  rows.push(hdr('Agent','Inbound','Inbound Duration','Outbound','Outbound Duration','Voicemail','Voicemail Duration','Total','Total Duration'));
+  let t1 = {inbound:0,inSecs:0,outbound:0,outSecs:0,voicemail:0,vmSecs:0,totalCalls:0};
+  r.callCount.forEach(function(d) {
+    rows.push([d.agent, d.inbound, d.inboundDur, d.outbound, d.outboundDur, d.voicemail, d.voicemailDur, d.totalCalls, d.totalDur]);
+    t1.inbound+=d.inbound; t1.inSecs+=d._inSecs;
+    t1.outbound+=d.outbound; t1.outSecs+=d._outSecs;
+    t1.voicemail+=d.voicemail; t1.vmSecs+=d._vmSecs;
+    t1.totalCalls+=d.totalCalls;
+  });
+  if (r.callCount.length) rows.push(['TOTAL', t1.inbound, secsToHMS(t1.inSecs), t1.outbound, secsToHMS(t1.outSecs), t1.voicemail, secsToHMS(t1.vmSecs), t1.totalCalls, secsToHMS(t1.inSecs+t1.outSecs+t1.vmSecs)]);
+  rows.push(blank);
+
+  // Task 2 – Ticket Count
+  let t2total = 0;
+  const t2rows = r.ticketCount.map(function(d) { t2total += (d.ticketCount||0); return [d.agent, d.ticketCount]; });
+  rows.push(title('TASK 2 – TICKET COUNT SUMMARY'));
+  rows.push(hdr('Agent', 'Total Tickets'));
+  t2rows.forEach(function(r2){ rows.push(r2); });
+  if (r.ticketCount.length) rows.push(['TOTAL', t2total]);
+  rows.push(blank);
+
+  // Task 3 – Matrack Activity
+  rows.push(title('TASK 3 – MATRACK ACTIVITY SUMMARY'));
+  rows.push(hdr('Agent', 'Total Matrack Activity Count'));
+  let t3total = 0;
+  r.matrack.forEach(function(d) { rows.push([d.agent, d.total]); t3total += d.total; });
+  if (r.matrack.length) rows.push(['TOTAL', t3total]);
+  rows.push(blank);
+
+  // Task 4 – FF Review Count
+  rows.push(title('TASK 4 – FF REVIEW COUNT'));
+  rows.push(hdr('Agent', 'Count'));
+  let t4total = 0;
+  r.ffReview.forEach(function(d) { rows.push([d.agent, d.count]); t4total += d.count; });
+  if (r.ffReview.length) rows.push(['TOTAL', t4total]);
+  rows.push(blank);
+
+  // Task 5 – Matrack Review Count
+  rows.push(title('TASK 5 – MATRACK REVIEW COUNT'));
+  rows.push(hdr('Agent', 'Count'));
+  let t5total = 0;
+  r.matrackReview.forEach(function(d) { rows.push([d.agent, d.count]); t5total += d.count; });
+  if (r.matrackReview.length) rows.push(['TOTAL', t5total]);
+  rows.push(blank);
+
+  // Task 7 – Call Review Count
+  rows.push(title('TASK 7 – CALL REVIEW COUNT'));
+  rows.push(hdr('Agent', 'Count'));
+  let t7total = 0;
+  r.callReview.forEach(function(d) { rows.push([d.agent, d.count]); t7total += d.count; });
+  if (r.callReview.length) rows.push(['TOTAL', t7total]);
+  rows.push(blank);
+
+  // Task 8 – Work Division
+  rows.push(title('TASK 8 – WORK DIVISION'));
+  rows.push(hdr('Task Name', 'Assigned Agent(s)'));
+  r.workDivision.forEach(function(d) { rows.push([d.task, d.agents]); });
+  rows.push(blank);
+
+  // Task 9 – Ticket Errors
+  rows.push(title('TASK 9 – DAILY TICKET ERRORS'));
+  rows.push(hdr('Ticket No', 'Agent', 'Error Made', 'Action Taken'));
+  r.ticketErrors.forEach(function(d) { rows.push([d.ticket, d.agent, d.error, d.action]); });
+  rows.push(blank);
+
+  // Task 10 – Other Feedback
+  rows.push(title('TASK 10 – OTHER FEEDBACK'));
+  rows.push(hdr('Item #', 'Details'));
+  r.otherFeedback.forEach(function(d) { rows.push([d.num, d.text]); });
+  rows.push(blank);
+
